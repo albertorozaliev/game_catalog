@@ -138,127 +138,113 @@ class _DevelopersScreenState extends State<DevelopersScreen> {
               const SizedBox(height: 12),
               Expanded(
                 child: developers.isEmpty
-                    ? const Center(
-                        child: Text('Разработчики не найдены'),
-                      )
+                    ? const Center(child: Text('Разработчики не найдены'))
                     : isMobile
-                        ? ListView.builder(
-                            itemCount: developers.length,
-                            itemBuilder: (context, index) {
-                              final developer = developers[index];
+                    ? ListView.builder(
+                        itemCount: developers.length,
+                        itemBuilder: (context, index) {
+                          final developer = developers[index];
 
-                              return _DeveloperListCard(
-                                developer: developer,
-                                selected: _selectedIds.contains(
-                                  developer.id,
-                                ),
-                                showDeleted: provider.showDeleted,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    if (selected) {
-                                      _selectedIds.add(developer.id);
-                                    } else {
-                                      _selectedIds.remove(developer.id);
-                                    }
-                                  });
-                                },
-                                onTap: () {
-                                  context.go(
-                                    '/developers/${developer.id}',
-                                  );
-                                },
-                                onRestore: () {
-                                  provider.restoreDeveloper(developer.id);
-                                },
-                                onDelete: () {
-                                  _deleteOne(provider, developer);
-                                },
-                              );
-                            },
-                          )
-                        : EntityTable<Developer>(
-                            items: developers,
-                            getId: (developer) => developer.id,
-                            selectedIds: _selectedIds,
-                            onSelectionChanged: (ids) {
+                          return _DeveloperListCard(
+                            developer: developer,
+                            selected: _selectedIds.contains(developer.id),
+                            showDeleted: provider.showDeleted,
+                            onSelected: (selected) {
                               setState(() {
-                                _selectedIds
-                                  ..clear()
-                                  ..addAll(ids);
+                                if (selected) {
+                                  _selectedIds.add(developer.id);
+                                } else {
+                                  _selectedIds.remove(developer.id);
+                                }
                               });
                             },
-                            sortField: provider.sortField,
-                            ascending: provider.ascending,
-                            onSort: provider.setSort,
-                            onRowTap: (developer) {
-                              context.go(
-                                '/developers/${developer.id}',
-                              );
+                            onTap: () {
+                              context.go('/developers/${developer.id}');
                             },
-                            columns: [
-                              EntityTableColumn<Developer>(
-                                title: 'Имя',
-                                sortField: 'name',
-                                builder: (developer) =>
-                                    Text(developer.name),
-                              ),
-                              EntityTableColumn<Developer>(
-                                title: 'Страна',
-                                sortField: 'country',
-                                builder: (developer) =>
-                                    Text(developer.country),
-                              ),
-                              EntityTableColumn<Developer>(
-                                title: 'Год основания',
-                                sortField: 'year',
-                                numeric: true,
-                                builder: (developer) =>
-                                    Text('${developer.foundedYear}'),
-                              ),
-                              EntityTableColumn<Developer>(
-                                title: 'Сайт',
-                                builder: (developer) => Text(
-                                  developer.website,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                            actionsBuilder: (developer) {
-                              if (provider.showDeleted) {
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Восстановить',
-                                      icon: const Icon(Icons.restore),
-                                      onPressed: () {
-                                        provider.restoreDeveloper(
-                                          developer.id,
-                                        );
-                                      },
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Удалить навсегда',
-                                      icon: const Icon(
-                                        Icons.delete_forever,
-                                      ),
-                                      onPressed: () {
-                                        _deleteOne(provider, developer);
-                                      },
-                                    ),
-                                  ],
-                                );
-                              }
-
-                              return IconButton(
-                                tooltip: 'Удалить',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () {
-                                  _deleteOne(provider, developer);
-                                },
-                              );
+                            onRestore: () {
+                              provider.restoreDeveloper(developer.id);
                             },
+                            onDelete: () {
+                              _deleteOne(provider, developer);
+                            },
+                          );
+                        },
+                      )
+                    : EntityTable<Developer>(
+                        items: developers,
+                        getId: (developer) => developer.id,
+                        selectedIds: _selectedIds,
+                        onSelectionChanged: (ids) {
+                          setState(() {
+                            _selectedIds
+                              ..clear()
+                              ..addAll(ids);
+                          });
+                        },
+                        sortField: provider.sortField,
+                        ascending: provider.ascending,
+                        onSort: provider.setSort,
+                        onRowTap: (developer) {
+                          context.go('/developers/${developer.id}');
+                        },
+                        columns: [
+                          EntityTableColumn<Developer>(
+                            title: 'Имя',
+                            sortField: 'name',
+                            builder: (developer) => Text(developer.name),
                           ),
+                          EntityTableColumn<Developer>(
+                            title: 'Страна',
+                            sortField: 'country',
+                            builder: (developer) => Text(developer.country),
+                          ),
+                          EntityTableColumn<Developer>(
+                            title: 'Год основания',
+                            sortField: 'year',
+                            numeric: true,
+                            builder: (developer) =>
+                                Text('${developer.foundedYear}'),
+                          ),
+                          EntityTableColumn<Developer>(
+                            title: 'Сайт',
+                            builder: (developer) => Text(
+                              developer.website,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                        actionsBuilder: (developer) {
+                          if (provider.showDeleted) {
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Восстановить',
+                                  icon: const Icon(Icons.restore),
+                                  onPressed: () {
+                                    provider.restoreDeveloper(developer.id);
+                                  },
+                                ),
+                                IconButton(
+                                  tooltip: 'Удалить навсегда',
+                                  icon: const Icon(Icons.delete_forever),
+                                  onPressed: () {
+                                    _deleteOne(provider, developer);
+                                  },
+                                ),
+                              ],
+                            );
+                          }
+
+                          return IconButton(
+                            tooltip: 'Удалить',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () {
+                              _deleteOne(provider, developer);
+                            },
+                          );
+                        },
+                      ),
               ),
 
               const SizedBox(height: 12),
@@ -317,10 +303,7 @@ class _DeveloperListCard extends StatelessWidget {
                   if (value == 'delete') onDelete();
                 },
                 itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'restore',
-                    child: Text('Восстановить'),
-                  ),
+                  PopupMenuItem(value: 'restore', child: Text('Восстановить')),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text('Удалить навсегда'),
@@ -347,8 +330,7 @@ class _DeveloperSearchField extends StatefulWidget {
   });
 
   @override
-  State<_DeveloperSearchField> createState() =>
-      _DeveloperSearchFieldState();
+  State<_DeveloperSearchField> createState() => _DeveloperSearchFieldState();
 }
 
 class _DeveloperSearchFieldState extends State<_DeveloperSearchField> {
@@ -424,10 +406,7 @@ class _DeveloperPageControls extends StatelessWidget {
           value: pageSize,
           items: const [10, 25, 50]
               .map(
-                (size) => DropdownMenuItem(
-                  value: size,
-                  child: Text('$size'),
-                ),
+                (size) => DropdownMenuItem(value: size, child: Text('$size')),
               )
               .toList(),
           onChanged: (value) {

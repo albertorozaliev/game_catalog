@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../models/page.dart';
 
@@ -21,18 +20,13 @@ class Pagination<T> extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          'Записей: ${page.totalElements}',
-        ),
+        Text('Записей: ${page.totalElements}'),
         const SizedBox(width: 8),
         const Text('На странице:'),
         DropdownButton<int>(
           value: page.pageSize,
           items: [10, 25, 50].map((size) {
-            return DropdownMenuItem(
-              value: size,
-              child: Text('$size'),
-            );
+            return DropdownMenuItem(value: size, child: Text('$size'));
           }).toList(),
           onChanged: (value) {
             if (value != null) {
@@ -42,9 +36,7 @@ class Pagination<T> extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'Первая страница',
-          onPressed: page.hasPrevious
-              ? () => onPageChanged(0)
-              : null,
+          onPressed: page.hasPrevious ? () => onPageChanged(0) : null,
           icon: const Icon(Icons.first_page),
         ),
         IconButton(
@@ -54,9 +46,7 @@ class Pagination<T> extends StatelessWidget {
               : null,
           icon: const Icon(Icons.chevron_left),
         ),
-        Text(
-          'Страница ${page.currentPage + 1} из ${page.totalPages}',
-        ),
+        Text('Страница ${page.currentPage + 1} из ${page.totalPages}'),
         IconButton(
           tooltip: 'Следующая страница',
           onPressed: page.hasNext

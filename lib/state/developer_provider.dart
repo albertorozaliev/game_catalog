@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../models/developer.dart';
@@ -8,8 +7,6 @@ import '../repositories/developer_repository.dart';
 class DeveloperProvider extends ChangeNotifier {
   final DeveloperRepository _repository = DeveloperRepository();
 
-
-  
   String searchQuery = '';
 
   String sortField = 'name';
@@ -95,10 +92,7 @@ class DeveloperProvider extends ChangeNotifier {
   }
 
   void setPage(int page) {
-    currentPage = page.clamp(
-      0,
-      currentPageData.totalPages - 1,
-    );
+    currentPage = page.clamp(0, currentPageData.totalPages - 1);
     notifyListeners();
   }
 
@@ -115,8 +109,8 @@ class DeveloperProvider extends ChangeNotifier {
   }
 
   Developer? getById(int id) {
-  return _repository.getById(id);
-}
+    return _repository.getById(id);
+  }
 
   void addDeveloper(Developer developer) {
     _repository.add(developer);

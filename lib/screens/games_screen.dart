@@ -144,130 +144,120 @@ class _GamesScreenState extends State<GamesScreen> {
               const SizedBox(height: 12),
               Expanded(
                 child: games.isEmpty
-                    ? const Center(
-                        child: Text('Игры не найдены'),
-                      )
+                    ? const Center(child: Text('Игры не найдены'))
                     : isMobile
-                        ? ListView.builder(
-                            itemCount: games.length,
-                            itemBuilder: (context, index) {
-                              final game = games[index];
-                              return _GameListCard(
-                                game: game,
-                                selected: _selectedIds.contains(game.id),
-                                showDeleted: provider.showDeleted,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    if (selected) {
-                                      _selectedIds.add(game.id);
-                                    } else {
-                                      _selectedIds.remove(game.id);
-                                    }
-                                  });
-                                },
-                                onTap: () {
-                                  context.go('/games/${game.id}');
-                                },
-                                onRestore: () {
-                                  provider.restoreGame(game.id);
-                                },
-                                onDelete: () {
-                                  _deleteOne(context, provider, game);
-                                },
-                              );
-                            },
-                          )
-                        : EntityTable<Game>(
-                            items: games,
-                            getId: (game) => game.id,
-                            selectedIds: _selectedIds,
-                            onSelectionChanged: (ids) {
+                    ? ListView.builder(
+                        itemCount: games.length,
+                        itemBuilder: (context, index) {
+                          final game = games[index];
+                          return _GameListCard(
+                            game: game,
+                            selected: _selectedIds.contains(game.id),
+                            showDeleted: provider.showDeleted,
+                            onSelected: (selected) {
                               setState(() {
-                                _selectedIds
-                                  ..clear()
-                                  ..addAll(ids);
+                                if (selected) {
+                                  _selectedIds.add(game.id);
+                                } else {
+                                  _selectedIds.remove(game.id);
+                                }
                               });
                             },
-                            sortField: provider.sortField,
-                            ascending: provider.ascending,
-                            onSort: provider.setSort,
-                            onRowTap: (game) {
+                            onTap: () {
                               context.go('/games/${game.id}');
                             },
-                            columns: [
-                              EntityTableColumn<Game>(
-                                title: 'Название',
-                                sortField: 'title',
-                                builder: (game) => Text(game.title),
-                              ),
-                              EntityTableColumn<Game>(
-                                title: 'Жанр',
-                                builder: (game) => Text(game.genre),
-                              ),
-                              EntityTableColumn<Game>(
-                                title: 'Платформа',
-                                builder: (game) => Text(game.platform),
-                              ),
-                              EntityTableColumn<Game>(
-                                title: 'Год',
-                                sortField: 'year',
-                                numeric: true,
-                                builder: (game) =>
-                                    Text('${game.releaseYear}'),
-                              ),
-                              EntityTableColumn<Game>(
-                                title: 'Цена',
-                                sortField: 'price',
-                                numeric: true,
-                                builder: (game) =>
-                                    Text('${game.price.toStringAsFixed(2)} ₽'),
-                              ),
-                              EntityTableColumn<Game>(
-                                title: 'Рейтинг',
-                                sortField: 'rating',
-                                numeric: true,
-                                builder: (game) =>
-                                    Text(game.rating.toString()),
-                              ),
-                            ],
-                            actionsBuilder: (game) {
-                              if (provider.showDeleted) {
-                                return Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Восстановить',
-                                      icon: const Icon(Icons.restore),
-                                      onPressed: () {
-                                        provider.restoreGame(game.id);
-                                      },
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Удалить навсегда',
-                                      icon: const Icon(
-                                        Icons.delete_forever,
-                                      ),
-                                      onPressed: () {
-                                        _deleteOne(
-                                          context,
-                                          provider,
-                                          game,
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                );
-                              }
-
-                              return IconButton(
-                                tooltip: 'Удалить',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () {
-                                  _deleteOne(context, provider, game);
-                                },
-                              );
+                            onRestore: () {
+                              provider.restoreGame(game.id);
                             },
+                            onDelete: () {
+                              _deleteOne(context, provider, game);
+                            },
+                          );
+                        },
+                      )
+                    : EntityTable<Game>(
+                        items: games,
+                        getId: (game) => game.id,
+                        selectedIds: _selectedIds,
+                        onSelectionChanged: (ids) {
+                          setState(() {
+                            _selectedIds
+                              ..clear()
+                              ..addAll(ids);
+                          });
+                        },
+                        sortField: provider.sortField,
+                        ascending: provider.ascending,
+                        onSort: provider.setSort,
+                        onRowTap: (game) {
+                          context.go('/games/${game.id}');
+                        },
+                        columns: [
+                          EntityTableColumn<Game>(
+                            title: 'Название',
+                            sortField: 'title',
+                            builder: (game) => Text(game.title),
                           ),
+                          EntityTableColumn<Game>(
+                            title: 'Жанр',
+                            builder: (game) => Text(game.genre),
+                          ),
+                          EntityTableColumn<Game>(
+                            title: 'Платформа',
+                            builder: (game) => Text(game.platform),
+                          ),
+                          EntityTableColumn<Game>(
+                            title: 'Год',
+                            sortField: 'year',
+                            numeric: true,
+                            builder: (game) => Text('${game.releaseYear}'),
+                          ),
+                          EntityTableColumn<Game>(
+                            title: 'Цена',
+                            sortField: 'price',
+                            numeric: true,
+                            builder: (game) =>
+                                Text('${game.price.toStringAsFixed(2)} ₽'),
+                          ),
+                          EntityTableColumn<Game>(
+                            title: 'Рейтинг',
+                            sortField: 'rating',
+                            numeric: true,
+                            builder: (game) => Text(game.rating.toString()),
+                          ),
+                        ],
+                        actionsBuilder: (game) {
+                          if (provider.showDeleted) {
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Восстановить',
+                                  icon: const Icon(Icons.restore),
+                                  onPressed: () {
+                                    provider.restoreGame(game.id);
+                                  },
+                                ),
+                                IconButton(
+                                  tooltip: 'Удалить навсегда',
+                                  icon: const Icon(Icons.delete_forever),
+                                  onPressed: () {
+                                    _deleteOne(context, provider, game);
+                                  },
+                                ),
+                              ],
+                            );
+                          }
+
+                          return IconButton(
+                            tooltip: 'Удалить',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () {
+                              _deleteOne(context, provider, game);
+                            },
+                          );
+                        },
+                      ),
               ),
 
               const SizedBox(height: 12),
@@ -285,8 +275,6 @@ class _GamesScreenState extends State<GamesScreen> {
   }
 }
 
-
-
 class _GameFilters extends StatelessWidget {
   final GameProvider provider;
 
@@ -294,20 +282,9 @@ class _GameFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const genres = [
-      'RPG',
-      'Action',
-      'Adventure',
-      'Horror',
-      'Sandbox',
-    ];
+    const genres = ['RPG', 'Action', 'Adventure', 'Horror', 'Sandbox'];
 
-    const platforms = [
-      'PC',
-      'PS5',
-      'Xbox',
-      'Nintendo Switch',
-    ];
+    const platforms = ['PC', 'PS5', 'Xbox', 'Nintendo Switch'];
 
     return Wrap(
       spacing: 12,
@@ -330,10 +307,8 @@ class _GameFilters extends StatelessWidget {
                 child: Text('Все жанры'),
               ),
               ...genres.map(
-                (genre) => DropdownMenuItem<String?>(
-                  value: genre,
-                  child: Text(genre),
-                ),
+                (genre) =>
+                    DropdownMenuItem<String?>(value: genre, child: Text(genre)),
               ),
             ],
             onChanged: provider.setGenre,
@@ -376,10 +351,7 @@ class _GameFilters extends StatelessWidget {
               isDense: true,
             ),
             onFieldSubmitted: (value) {
-              provider.setYearRange(
-                int.tryParse(value),
-                provider.maxYear,
-              );
+              provider.setYearRange(int.tryParse(value), provider.maxYear);
             },
           ),
         ),
@@ -395,10 +367,7 @@ class _GameFilters extends StatelessWidget {
               isDense: true,
             ),
             onFieldSubmitted: (value) {
-              provider.setYearRange(
-                provider.minYear,
-                int.tryParse(value),
-              );
+              provider.setYearRange(provider.minYear, int.tryParse(value));
             },
           ),
         ),
@@ -453,10 +422,7 @@ class _GameListCard extends StatelessWidget {
                   if (value == 'delete') onDelete();
                 },
                 itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'restore',
-                    child: Text('Восстановить'),
-                  ),
+                  PopupMenuItem(value: 'restore', child: Text('Восстановить')),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text('Удалить навсегда'),
@@ -486,8 +452,7 @@ class _DebouncedSearchField extends StatefulWidget {
   });
 
   @override
-  State<_DebouncedSearchField> createState() =>
-      _DebouncedSearchFieldState();
+  State<_DebouncedSearchField> createState() => _DebouncedSearchFieldState();
 }
 
 class _DebouncedSearchFieldState extends State<_DebouncedSearchField> {
@@ -565,10 +530,7 @@ class _PageControls<T> extends StatelessWidget {
           value: pageSize,
           items: const [10, 25, 50]
               .map(
-                (size) => DropdownMenuItem(
-                  value: size,
-                  child: Text('$size'),
-                ),
+                (size) => DropdownMenuItem(value: size, child: Text('$size')),
               )
               .toList(),
           onChanged: (value) {

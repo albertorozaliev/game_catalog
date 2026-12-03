@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -8,10 +7,7 @@ import '../state/game_provider.dart';
 class GameUrlSync extends StatefulWidget {
   final Widget child;
 
-  const GameUrlSync({
-    super.key,
-    required this.child,
-  });
+  const GameUrlSync({super.key, required this.child});
 
   @override
   State<GameUrlSync> createState() => _GameUrlSyncState();
@@ -39,14 +35,10 @@ class _GameUrlSyncState extends State<GameUrlSync> {
     final router = GoRouter.of(context);
 
     if (_router != router) {
-      _router?.routeInformationProvider.removeListener(
-        _onRouteChanged,
-      );
+      _router?.routeInformationProvider.removeListener(_onRouteChanged);
 
       _router = router;
-      _router!.routeInformationProvider.addListener(
-        _onRouteChanged,
-      );
+      _router!.routeInformationProvider.addListener(_onRouteChanged);
 
       _applyUrl(_router!.routeInformationProvider.value.uri);
     }
@@ -81,9 +73,7 @@ class _GameUrlSyncState extends State<GameUrlSync> {
     final sort = query['sort'] ?? 'title';
     const allowedSorts = ['title', 'year', 'price', 'rating'];
 
-    _provider.sortField = allowedSorts.contains(sort)
-        ? sort
-        : 'title';
+    _provider.sortField = allowedSorts.contains(sort) ? sort : 'title';
 
     _provider.ascending = query['order'] != 'desc';
 
@@ -92,8 +82,7 @@ class _GameUrlSyncState extends State<GameUrlSync> {
 
     _provider.showDeleted = query['deleted'] == 'true';
 
-    final requestedPage =
-        int.tryParse(query['page'] ?? '') ?? 0;
+    final requestedPage = int.tryParse(query['page'] ?? '') ?? 0;
 
     _provider.currentPage = requestedPage < 0 ? 0 : requestedPage;
 
@@ -141,10 +130,7 @@ class _GameUrlSyncState extends State<GameUrlSync> {
       query['deleted'] = 'true';
     }
 
-    final uri = Uri(
-      path: '/games',
-      queryParameters: query,
-    );
+    final uri = Uri(path: '/games', queryParameters: query);
 
     final newUrl = uri.toString();
 
@@ -158,9 +144,7 @@ class _GameUrlSyncState extends State<GameUrlSync> {
   void dispose() {
     _provider.removeListener(_onProviderChanged);
 
-    _router?.routeInformationProvider.removeListener(
-      _onRouteChanged,
-    );
+    _router?.routeInformationProvider.removeListener(_onRouteChanged);
 
     super.dispose();
   }

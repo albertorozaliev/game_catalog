@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,10 +7,7 @@ import '../state/developer_provider.dart';
 class GameDetailsScreen extends StatelessWidget {
   final int gameId;
 
-  const GameDetailsScreen({
-    super.key,
-    required this.gameId,
-  });
+  const GameDetailsScreen({super.key, required this.gameId});
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +19,7 @@ class GameDetailsScreen extends StatelessWidget {
     if (game == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Игра')),
-        body: const Center(
-          child: Text('Игра не найдена'),
-        ),
+        body: const Center(child: Text('Игра не найдена')),
       );
     }
 
@@ -63,10 +57,7 @@ class GameDetailsScreen extends StatelessWidget {
                   _info('Жанр', game.genre),
                   _info('Платформа', game.platform),
                   _info('Год выпуска', '${game.releaseYear}'),
-                  _info(
-                    'Разработчик',
-                    developer?.name ?? 'Неизвестен',
-                  ),
+                  _info('Разработчик', developer?.name ?? 'Неизвестен'),
                   _info('Цена', '\$${game.price}'),
                   _info('Рейтинг', '${game.rating}/10'),
                 ],

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,17 +23,10 @@ class FilterPanel extends StatelessWidget {
               labelText: 'Жанр',
               border: OutlineInputBorder(),
             ),
-            items: [
-              'RPG',
-              'Action',
-              'Adventure',
-              'Horror',
-              'Sandbox',
-            ].map((genre) {
-              return DropdownMenuItem(
-                value: genre,
-                child: Text(genre),
-              );
+            items: ['RPG', 'Action', 'Adventure', 'Horror', 'Sandbox'].map((
+              genre,
+            ) {
+              return DropdownMenuItem(value: genre, child: Text(genre));
             }).toList(),
             onChanged: provider.setGenre,
           ),
@@ -48,10 +40,7 @@ class FilterPanel extends StatelessWidget {
               border: OutlineInputBorder(),
             ),
             items: ['PC', 'PS5'].map((platform) {
-              return DropdownMenuItem(
-                value: platform,
-                child: Text(platform),
-              );
+              return DropdownMenuItem(value: platform, child: Text(platform));
             }).toList(),
             onChanged: provider.setPlatform,
           ),

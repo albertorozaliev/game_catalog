@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,12 +22,9 @@ class _SearchFieldState extends State<SearchField> {
   void _onChanged(String value) {
     _debounce?.cancel();
 
-    _debounce = Timer(
-      const Duration(milliseconds: 400),
-      () {
-        widget.onChanged(value);
-      },
-    );
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      widget.onChanged(value);
+    });
   }
 
   @override
@@ -44,9 +40,7 @@ class _SearchFieldState extends State<SearchField> {
       decoration: InputDecoration(
         hintText: widget.hint,
         prefixIcon: const Icon(Icons.search),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

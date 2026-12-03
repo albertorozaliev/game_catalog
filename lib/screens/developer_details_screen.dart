@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,10 +7,7 @@ import '../state/game_provider.dart';
 class DeveloperDetailsScreen extends StatelessWidget {
   final int developerId;
 
-  const DeveloperDetailsScreen({
-    super.key,
-    required this.developerId,
-  });
+  const DeveloperDetailsScreen({super.key, required this.developerId});
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +19,7 @@ class DeveloperDetailsScreen extends StatelessWidget {
     if (developer == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Разработчик')),
-        body: const Center(
-          child: Text('Разработчик не найден'),
-        ),
+        body: const Center(child: Text('Разработчик не найден')),
       );
     }
 
@@ -34,9 +28,7 @@ class DeveloperDetailsScreen extends StatelessWidget {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Информация о разработчике'),
-      ),
+      appBar: AppBar(title: const Text('Информация о разработчике')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
@@ -55,10 +47,7 @@ class DeveloperDetailsScreen extends StatelessWidget {
                       ),
                       const Divider(height: 32),
                       _info('Страна', developer.country),
-                      _info(
-                        'Год основания',
-                        developer.foundedYear.toString(),
-                      ),
+                      _info('Год основания', developer.foundedYear.toString()),
                       _info('Сайт', developer.website),
                       _info('Количество игр', games.length.toString()),
                     ],
@@ -78,9 +67,7 @@ class DeveloperDetailsScreen extends StatelessWidget {
                   (game) => Card(
                     child: ListTile(
                       title: Text(game.title),
-                      subtitle: Text(
-                        '${game.genre} • ${game.releaseYear}',
-                      ),
+                      subtitle: Text('${game.genre} • ${game.releaseYear}'),
                     ),
                   ),
                 ),

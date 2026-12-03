@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../models/game.dart';
@@ -19,11 +18,11 @@ class GameProvider extends ChangeNotifier {
 
   int currentPage = 0;
   int pageSize = 10;
-   
+
   void notifyFromUrl() {
-  notifyListeners();
-}
-   
+    notifyListeners();
+  }
+
   bool showDeleted = false;
 
   List<Game> get allGames => _repository.getAll();
@@ -38,20 +37,18 @@ class GameProvider extends ChangeNotifier {
 
       final query = searchQuery.toLowerCase();
 
-      final matchesSearch = game.title.toLowerCase().contains(query) ||
+      final matchesSearch =
+          game.title.toLowerCase().contains(query) ||
           game.genre.toLowerCase().contains(query);
 
-      final matchesGenre =
-          selectedGenre == null || game.genre == selectedGenre;
+      final matchesGenre = selectedGenre == null || game.genre == selectedGenre;
 
       final matchesPlatform =
           selectedPlatform == null || game.platform == selectedPlatform;
 
-      final matchesMinYear =
-          minYear == null || game.releaseYear >= minYear!;
+      final matchesMinYear = minYear == null || game.releaseYear >= minYear!;
 
-      final matchesMaxYear =
-          maxYear == null || game.releaseYear <= maxYear!;
+      final matchesMaxYear = maxYear == null || game.releaseYear <= maxYear!;
 
       return matchesDeleted &&
           matchesSearch &&
@@ -90,9 +87,7 @@ class GameProvider extends ChangeNotifier {
     final start = currentPage * pageSize;
     final end = (start + pageSize).clamp(0, data.length);
 
-    final content = start >= data.length
-        ? <Game>[]
-        : data.sublist(start, end);
+    final content = start >= data.length ? <Game>[] : data.sublist(start, end);
 
     return AppPage<Game>(
       content: content,
@@ -167,8 +162,7 @@ class GameProvider extends ChangeNotifier {
   }
 
   Game? getById(int id) => _repository.getById(id);
-   
-   
+
   void addGame(Game game) {
     _repository.add(game);
     notifyListeners();

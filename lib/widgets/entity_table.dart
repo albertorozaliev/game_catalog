@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class EntityTableColumn<T> {
@@ -75,7 +74,8 @@ class EntityTable<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allSelected = items.isNotEmpty &&
+    final allSelected =
+        items.isNotEmpty &&
         items.every((item) => selectedIds.contains(getId(item)));
 
     return SingleChildScrollView(
@@ -103,9 +103,7 @@ class EntityTable<T> extends StatelessWidget {
                   Text(column.title),
                   if (isActive)
                     Icon(
-                      ascending
-                          ? Icons.arrow_upward
-                          : Icons.arrow_downward,
+                      ascending ? Icons.arrow_upward : Icons.arrow_downward,
                       size: 16,
                     ),
                 ],
@@ -115,8 +113,7 @@ class EntityTable<T> extends StatelessWidget {
                   : (_, __) => onSort(column.sortField!),
             );
           }),
-          if (actionsBuilder != null)
-            const DataColumn(label: Text('Действия')),
+          if (actionsBuilder != null) const DataColumn(label: Text('Действия')),
         ],
         sortColumnIndex: null,
         rows: items.map((item) {
@@ -137,13 +134,10 @@ class EntityTable<T> extends StatelessWidget {
               ...columns.map((column) {
                 return DataCell(
                   column.builder(item),
-                  onTap: onRowTap == null
-                      ? null
-                      : () => onRowTap!(item),
+                  onTap: onRowTap == null ? null : () => onRowTap!(item),
                 );
               }),
-              if (actionsBuilder != null)
-                DataCell(actionsBuilder!(item)),
+              if (actionsBuilder != null) DataCell(actionsBuilder!(item)),
             ],
           );
         }).toList(),

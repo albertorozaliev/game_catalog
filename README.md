@@ -1,16 +1,35 @@
-# game_catalog
+# Каталог компьютерных игр
 
-A new Flutter project.
+Учебный проект Flutter Web. Практическая работа №3 расширяет каталог из работы №2: игры, разработчики, жанры, издатели и игроки с вложенным профилем.
 
-## Getting Started
+## Запуск
 
-This project is a starting point for a Flutter application.
+```powershell
+flutter pub get
+flutter run -d chrome
+```
 
-A few resources to get you started if this is your first Flutter project:
+Если Chrome недоступен как устройство Flutter, запустите `flutter run -d web-server` и откройте выведенный локальный адрес в браузере.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Проверка
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+dart format lib
+flutter analyze
+flutter test
+flutter build web
+```
+
+## Демонстрация преподавателю
+
+1. На первом запуске откройте пять разделов. Созданы 25 игр, 10 студий, 8 жанров, 6 издателей и 10 игроков.
+2. В разделе «Игры» используйте поиск, фильтры, сортировку и переход на следующую страницу. Откройте карточку игры: связи показаны названиями.
+3. Создайте игру. Выберите издателя, нескольких разработчиков и жанры. Поменяйте издателя и проверьте, что список студий сужается.
+4. Попробуйте сохранить пустую форму, повторяющийся SKU и количество доступных копий больше общего. Ошибки появятся у соответствующих полей.
+5. Измените игру и профиль игрока. При выходе из изменённой формы через «Отмена», кнопку назад или навигацию появится предупреждение.
+6. Попробуйте удалить издателя с играми: приложение покажет количество связанных игр. Удалите свободную запись в корзину, восстановите её, затем удалите навсегда после подтверждения.
+7. Создайте или измените запись, обновите страницу браузера и проверьте, что данные сохранились.
+
+Данные хранятся в JSON через `shared_preferences` под ключами `games_v2`, `developers_v2`, `genres_v2`, `publishers_v2`, `players_v2`. Ключи версии 1 не удаляются автоматически; при их обнаружении выводится уведомление.
+
+`lib/models/page.dart` остаётся вспомогательной моделью постраничного вывода.

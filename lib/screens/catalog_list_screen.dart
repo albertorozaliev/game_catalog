@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,8 @@ import '../models/genre.dart';
 import '../models/page.dart';
 import '../models/player.dart';
 import '../models/publisher.dart';
+import '../network/app_exception.dart';
+import '../network/request_handle.dart';
 import '../repositories/catalog_repository.dart';
 import '../state/catalog_provider.dart';
 import '../widgets/catalog_dialogs.dart';
@@ -22,16 +26,22 @@ class CatalogListScreen extends StatefulWidget {
 
 class _CatalogListScreenState extends State<CatalogListScreen> {
   final searchController = TextEditingController();
-  String? lastGameUrl;
-  String search = '';
   final filters = <String, String>{};
-  String sortField = 'name';
+  final selectedIds = <int>{};
+  Timer? searchTimer;
+  RequestHandle? pending;
+  int generation = 0;
+  AppPage<Object>? page;
+  AppException? error;
+  bool loading = true;
+  bool mutating = false;
   bool ascending = true;
   bool showDeleted = false;
   int pageIndex = 0;
   int pageSize = 10;
   int filterRevision = 0;
-  final selectedIds = <int>{};
+  String sortField = 'name';
+  String? lastGameUrl;
 
   @override
   void initState() {
@@ -41,6 +51,13 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
         : widget.kind == CatalogKind.players
         ? 'fullName'
         : 'name';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _load();
+      context.read<CatalogProvider>().loadReferences().catchError(
+        (Object _) {},
+      );
+    });
   }
 
   @override
@@ -51,8 +68,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     if (uri.path != '/games' || uri.toString() == lastGameUrl) return;
     lastGameUrl = uri.toString();
     final query = uri.queryParameters;
-    search = query['search'] ?? '';
-    searchController.text = search;
+    searchController.text = query['search'] ?? '';
     filters.clear();
     for (final key in [
       'genreId',
@@ -67,14 +83,6 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     ]) {
       if (query[key]?.isNotEmpty == true) filters[key] = query[key]!;
     }
-    final oldGenre = query['genre'];
-    if (oldGenre != null && filters['genreId'] == null) {
-      for (final genre in context.read<CatalogProvider>().genres.getAll()) {
-        if (genre.name == oldGenre) filters['genreId'] = '${genre.id}';
-      }
-    }
-    if (query['minYear'] != null) filters['yearMin'] = query['minYear']!;
-    if (query['maxYear'] != null) filters['yearMax'] = query['maxYear']!;
     sortField =
         [
           'title',
@@ -97,21 +105,37 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
 
   @override
   void dispose() {
+    generation++;
+    pending?.cancel();
+    searchTimer?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
+  Map<String, dynamic> _query() => {
+    'search': searchController.text.trim(),
+    ...filters,
+    'sort': sortField,
+    'order': ascending ? 'asc' : 'desc',
+    'page': pageIndex,
+    'pageSize': pageSize,
+    'deleted': showDeleted,
+  };
   void _syncGameUrl() {
     if (widget.kind != CatalogKind.games) return;
     final query = <String, String>{};
-    if (search.isNotEmpty) query['search'] = search;
+    if (searchController.text.isNotEmpty) {
+      query['search'] = searchController.text;
+    }
     for (final entry in filters.entries) {
       if (entry.value.isNotEmpty) query[entry.key] = entry.value;
     }
-    query['sort'] = sortField;
-    query['order'] = ascending ? 'asc' : 'desc';
-    query['page'] = '$pageIndex';
-    query['size'] = '$pageSize';
+    query.addAll({
+      'sort': sortField,
+      'order': ascending ? 'asc' : 'desc',
+      'page': '$pageIndex',
+      'size': '$pageSize',
+    });
     if (showDeleted) query['deleted'] = 'true';
     final url = Uri(path: '/games', queryParameters: query).toString();
     if (url == lastGameUrl) return;
@@ -123,92 +147,138 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     });
   }
 
-  void _changeFilters(String key, String value) => setState(() {
-    filters[key] = value;
-    pageIndex = 0;
-    selectedIds.clear();
-  });
-  void _sort(String field) => setState(() {
-    if (sortField == field) {
-      ascending = !ascending;
-    } else {
-      sortField = field;
-      ascending = true;
-    }
-    pageIndex = 0;
-  });
-  Future<void> _delete(
-    CatalogProvider provider,
-    List<Object> records, {
-    bool permanent = false,
-  }) async {
-    if (records.isEmpty) return;
-    if (permanent &&
-        !await confirmPermanentDelete(
-          context,
-          records.length == 1
-              ? recordTitle(records.first)
-              : '${records.length} записей',
-        )) {
-      return;
-    }
-    final messages = <String>[];
-    for (final record in records) {
-      final message = await provider.delete(
+  Future<void> _load() async {
+    final provider = context.read<CatalogProvider>();
+    pending?.cancel();
+    final handle = RequestHandle();
+    pending = handle;
+    final sequence = ++generation;
+    setState(() {
+      loading = true;
+      error = null;
+      page = null;
+    });
+    _syncGameUrl();
+    try {
+      final result = await provider.fetchPage(
         widget.kind,
-        recordId(record),
-        permanent: permanent,
+        _query(),
+        handle: handle,
       );
-      if (message != null) messages.add(message);
-    }
-    if (!mounted) return;
-    setState(selectedIds.clear);
-    if (messages.isNotEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(messages.first)));
+      if (!mounted || sequence != generation) return;
+      if (result.content.isEmpty && result.totalElements > 0 && pageIndex > 0) {
+        pageIndex = result.totalPages - 1;
+        await _load();
+        return;
+      }
+      setState(() {
+        page = result;
+        loading = false;
+      });
+    } on RequestCancelledException {
+      // A newer search or a disposed screen owns the visible state.
+    } on AppException catch (failure) {
+      if (mounted && sequence == generation) {
+        setState(() {
+          error = failure;
+          loading = false;
+        });
+      }
     }
   }
 
-  Future<void> _restore(CatalogProvider provider, Object record) async {
-    final message = await provider.restore(widget.kind, recordId(record));
-    if (mounted && message != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+  void _onSearch(String _) {
+    pending?.cancel();
+    generation++;
+    searchTimer?.cancel();
+    pageIndex = 0;
+    searchTimer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _load();
+    });
+  }
+
+  void _filter(String key, String value) {
+    setState(() {
+      filters[key] = value;
+      pageIndex = 0;
+      selectedIds.clear();
+    });
+    _load();
+  }
+
+  void _sort(String value) {
+    setState(() {
+      if (sortField == value) {
+        ascending = !ascending;
+      } else {
+        sortField = value;
+        ascending = true;
+      }
+      pageIndex = 0;
+    });
+    _load();
+  }
+
+  Future<void> _mutate(Future<void> Function() action) async {
+    if (mutating) return;
+    setState(() => mutating = true);
+    try {
+      await action();
+      if (!mounted) return;
+      selectedIds.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Изменения сохранены на сервере')),
+      );
+      await _load();
+    } on ConflictException catch (failure) {
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: const Text('Конфликт данных'),
+            content: Text(failure.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Понятно'),
+              ),
+            ],
+          ),
+        );
+      }
+    } on AppException catch (failure) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(failure.message)));
+      }
+    } finally {
+      if (mounted) setState(() => mutating = false);
     }
+  }
+
+  Future<void> _delete(List<int> ids, {bool permanent = false}) async {
+    if (ids.isEmpty || mutating) return;
+    if (permanent &&
+        !await confirmPermanentDelete(
+          context,
+          ids.length == 1 ? 'запись №${ids.first}' : '${ids.length} записей',
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    final provider = context.read<CatalogProvider>();
+    await _mutate(
+      () => ids.length == 1
+          ? provider.delete(widget.kind, ids.first, permanent: permanent)
+          : provider.bulkDelete(widget.kind, ids, permanent: permanent),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CatalogProvider>();
-    final query = search.trim().toLowerCase();
-    final all = provider.all(widget.kind).where((record) {
-      if ((recordDeletedAt(record) != null) != showDeleted) return false;
-      if (query.isNotEmpty && !_searchText(record, provider).contains(query)) {
-        return false;
-      }
-      return _matchesFilters(record, provider);
-    }).toList();
-    all.sort((a, b) {
-      final first = _sortValue(a, sortField);
-      final second = _sortValue(b, sortField);
-      final comparison = first is num && second is num
-          ? first.compareTo(second)
-          : first.toString().toLowerCase().compareTo(
-              second.toString().toLowerCase(),
-            );
-      return ascending ? comparison : -comparison;
-    });
-    final totalPages = all.isEmpty ? 1 : (all.length / pageSize).ceil();
-    if (pageIndex >= totalPages) pageIndex = totalPages - 1;
-    _syncGameUrl();
-    final page = AppPage<Object>(
-      content: all.skip(pageIndex * pageSize).take(pageSize).toList(),
-      currentPage: pageIndex,
-      pageSize: pageSize,
-      totalElements: all.length,
-    );
+    final records = page?.content ?? const <Object>[];
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -226,8 +296,15 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Обновить',
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                  ),
                   FilledButton.icon(
-                    onPressed: () => context.go('/${widget.kind.path}/new'),
+                    onPressed: mutating
+                        ? null
+                        : () => context.go('/${widget.kind.path}/new'),
                     icon: const Icon(Icons.add),
                     label: const Text('Добавить'),
                   ),
@@ -235,104 +312,125 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
               ),
               const SizedBox(height: 16),
               TextField(
-                key: ValueKey('${widget.kind.name}-search'),
                 controller: searchController,
+                key: ValueKey('${widget.kind.name}-search'),
                 decoration: const InputDecoration(
                   labelText: 'Поиск',
                   prefixIcon: Icon(Icons.search),
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (value) => setState(() {
-                  search = value;
-                  pageIndex = 0;
-                }),
+                onChanged: _onSearch,
               ),
               const SizedBox(height: 12),
-              _filterPanel(provider),
+              _filters(provider),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Показывать удалённые записи'),
                 value: showDeleted,
-                onChanged: (value) => setState(() {
-                  showDeleted = value;
-                  pageIndex = 0;
-                  selectedIds.clear();
-                }),
+                onChanged: (value) {
+                  setState(() {
+                    showDeleted = value;
+                    pageIndex = 0;
+                    selectedIds.clear();
+                  });
+                  _load();
+                },
               ),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Выбрано: ${selectedIds.length}'),
-                  FilledButton.icon(
-                    onPressed: selectedIds.isEmpty
-                        ? null
-                        : () {
-                            final chosen = provider
-                                .all(widget.kind)
-                                .where(
-                                  (record) =>
-                                      selectedIds.contains(recordId(record)),
-                                )
-                                .toList();
-                            _delete(provider, chosen, permanent: showDeleted);
-                          },
-                    icon: const Icon(Icons.delete),
-                    label: Text(
-                      showDeleted
-                          ? 'Удалить выбранные навсегда'
-                          : 'Удалить выбранные',
-                    ),
-                  ),
-                  Text('Всего: ${page.totalElements}'),
-                  if (mobile)
-                    DropdownButton<String>(
-                      value: sortField,
-                      items: _columns(provider)
-                          .where((c) => c.sortField != null)
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c.sortField!,
-                              child: Text(c.title),
+              if (kDebugMode) _debugControls(provider),
+              if (!loading && error == null)
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Выбрано: ${selectedIds.length}'),
+                    FilledButton.icon(
+                      onPressed: mutating || selectedIds.isEmpty
+                          ? null
+                          : () => _delete(
+                              selectedIds.toList(),
+                              permanent: showDeleted,
                             ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) _sort(value);
-                      },
-                    ),
-                  if (mobile)
-                    IconButton(
-                      onPressed: () => _sort(sortField),
-                      icon: Icon(
-                        ascending ? Icons.arrow_upward : Icons.arrow_downward,
+                      icon: const Icon(Icons.delete),
+                      label: Text(
+                        showDeleted
+                            ? 'Удалить выбранные навсегда'
+                            : 'Удалить выбранные',
                       ),
                     ),
-                ],
-              ),
+                    Text('Всего: ${page?.totalElements ?? 0}'),
+                    if (mobile)
+                      DropdownButton<String>(
+                        value: sortField,
+                        items: _columns()
+                            .where((column) => column.sortField != null)
+                            .map(
+                              (column) => DropdownMenuItem(
+                                value: column.sortField!,
+                                child: Text(column.title),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) _sort(value);
+                        },
+                      ),
+                    if (mobile)
+                      IconButton(
+                        onPressed: () => _sort(sortField),
+                        icon: Icon(
+                          ascending ? Icons.arrow_upward : Icons.arrow_downward,
+                        ),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 12),
-              if (page.content.isEmpty)
+              if (loading)
                 const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text('Записи не найдены')),
+                  padding: EdgeInsets.all(40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (error != null)
+                Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        'Не удалось загрузить ${widget.kind.label.toLowerCase()}. '
+                        '${error!.message}',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _load,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Повторить'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (records.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(child: Text('${widget.kind.label} не найдены')),
                 )
               else if (mobile)
-                for (final record in page.content)
+                for (final record in records)
                   Card(
                     child: ListTile(
                       leading: Checkbox(
                         value: selectedIds.contains(recordId(record)),
-                        onChanged: (value) => setState(() {
-                          if (value == true) {
-                            selectedIds.add(recordId(record));
-                          } else {
-                            selectedIds.remove(recordId(record));
-                          }
-                        }),
+                        onChanged: mutating
+                            ? null
+                            : (value) => setState(() {
+                                if (value == true) {
+                                  selectedIds.add(recordId(record));
+                                } else {
+                                  selectedIds.remove(recordId(record));
+                                }
+                              }),
                       ),
                       title: Text(recordTitle(record)),
-                      subtitle: Text(_subtitle(record, provider)),
+                      subtitle: Text(_subtitle(record)),
                       onTap: () => context.go(
                         '/${widget.kind.path}/${recordId(record)}',
                       ),
@@ -341,15 +439,19 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                   )
               else
                 EntityTable<Object>(
-                  items: page.content,
-                  columns: _columns(provider),
+                  items: records,
+                  columns: _columns(),
                   getId: recordId,
                   selectedIds: selectedIds,
-                  onSelectionChanged: (ids) => setState(() {
-                    selectedIds
-                      ..clear()
-                      ..addAll(ids);
-                  }),
+                  onSelectionChanged: (ids) {
+                    if (!mutating) {
+                      setState(() {
+                        selectedIds
+                          ..clear()
+                          ..addAll(ids);
+                      });
+                    }
+                  },
                   sortField: sortField,
                   ascending: ascending,
                   onSort: _sort,
@@ -357,15 +459,23 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                       context.go('/${widget.kind.path}/${recordId(record)}'),
                   actionsBuilder: (record) => _actions(record, provider),
                 ),
-              const SizedBox(height: 12),
-              Pagination<Object>(
-                page: page,
-                onPageChanged: (value) => setState(() => pageIndex = value),
-                onPageSizeChanged: (value) => setState(() {
-                  pageSize = value;
-                  pageIndex = 0;
-                }),
-              ),
+              if (!loading && error == null && page != null) ...[
+                const SizedBox(height: 12),
+                Pagination<Object>(
+                  page: page!,
+                  onPageChanged: (value) {
+                    setState(() => pageIndex = value);
+                    _load();
+                  },
+                  onPageSizeChanged: (value) {
+                    setState(() {
+                      pageSize = value;
+                      pageIndex = 0;
+                    });
+                    _load();
+                  },
+                ),
+              ],
             ],
           );
         },
@@ -374,103 +484,95 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
   }
 
   Widget _actions(Object record, CatalogProvider provider) => Wrap(
-    spacing: 0,
     children: [
       if (showDeleted)
         IconButton(
           tooltip: 'Восстановить',
           icon: const Icon(Icons.restore),
-          onPressed: () => _restore(provider, record),
+          onPressed: mutating
+              ? null
+              : () => _mutate(() async {
+                  await provider.restore(widget.kind, recordId(record));
+                }),
         )
       else
         IconButton(
           tooltip: 'Изменить',
           icon: const Icon(Icons.edit),
-          onPressed: () =>
-              context.go('/${widget.kind.path}/${recordId(record)}/edit'),
+          onPressed: mutating
+              ? null
+              : () =>
+                    context.go('/${widget.kind.path}/${recordId(record)}/edit'),
         ),
       IconButton(
         tooltip: showDeleted ? 'Удалить навсегда' : 'Удалить',
         icon: Icon(showDeleted ? Icons.delete_forever : Icons.delete_outline),
-        onPressed: () => _delete(provider, [record], permanent: showDeleted),
+        onPressed: mutating
+            ? null
+            : () => _delete([recordId(record)], permanent: showDeleted),
+      ),
+      if (mutating)
+        const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+    ],
+  );
+
+  Widget _debugControls(CatalogProvider provider) => Wrap(
+    spacing: 12,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text('Диагностика API:'),
+      FilterChip(
+        label: const Text('HTTP 500'),
+        selected: provider.debugFail500,
+        onSelected: (value) {
+          provider.setDebug(fail500: value);
+          _load();
+        },
+      ),
+      DropdownButton<int>(
+        value: provider.debugDelayMs,
+        items: const [0, 1500]
+            .map(
+              (value) => DropdownMenuItem(
+                value: value,
+                child: Text(value == 0 ? 'Без задержки' : 'Задержка 1500 мс'),
+              ),
+            )
+            .toList(),
+        onChanged: (value) {
+          if (value != null) {
+            provider.setDebug(delayMs: value);
+            _load();
+          }
+        },
       ),
     ],
   );
 
-  Widget _filterPanel(CatalogProvider provider) {
-    final options = <String, List<MapEntry<String, String>>>{};
+  Widget _filters(CatalogProvider provider) {
+    final relations = <String, CatalogKind>{};
     if (widget.kind == CatalogKind.games) {
-      options['genreId'] = provider
-          .active(CatalogKind.genres)
-          .map((item) => MapEntry('${recordId(item)}', recordTitle(item)))
-          .toList();
-      options['developerId'] = provider
-          .active(CatalogKind.developers)
-          .map((item) => MapEntry('${recordId(item)}', recordTitle(item)))
-          .toList();
-      options['publisherId'] = provider
-          .active(CatalogKind.publishers)
-          .map((item) => MapEntry('${recordId(item)}', recordTitle(item)))
-          .toList();
-      options['platform'] = provider.games
-          .getAll()
-          .map((g) => g.platform)
-          .toSet()
-          .map((v) => MapEntry(v, v))
-          .toList();
-      options['ageRating'] = provider.games
-          .getAll()
-          .map((g) => '${g.ageRating}')
-          .toSet()
-          .map((v) => MapEntry(v, '$v+'))
-          .toList();
-    } else if (widget.kind == CatalogKind.developers) {
-      options['country'] = provider.developers
-          .getAll()
-          .map((d) => d.country)
-          .toSet()
-          .map((v) => MapEntry(v, v))
-          .toList();
-    } else if (widget.kind == CatalogKind.publishers) {
-      options['country'] = provider.publishers
-          .getAll()
-          .map((p) => p.country)
-          .toSet()
-          .map((v) => MapEntry(v, v))
-          .toList();
-    } else if (widget.kind == CatalogKind.genres) {
-      options['hasGames'] = [
-        const MapEntry('yes', 'Есть игры'),
-        const MapEntry('no', 'Без игр'),
-      ];
-    } else {
-      options['country'] = provider.players
-          .getAll()
-          .map((p) => p.profile.country)
-          .toSet()
-          .map((v) => MapEntry(v, v))
-          .toList();
-      options['platform'] = provider.players
-          .getAll()
-          .map((p) => p.profile.favoritePlatform)
-          .toSet()
-          .map((v) => MapEntry(v, v))
-          .toList();
+      relations.addAll({
+        'genreId': CatalogKind.genres,
+        'developerId': CatalogKind.developers,
+        'publisherId': CatalogKind.publishers,
+      });
     }
     const labels = {
       'genreId': 'Жанр',
       'developerId': 'Разработчик',
       'publisherId': 'Издатель',
-      'platform': 'Платформа',
-      'ageRating': 'Возраст',
-      'country': 'Страна',
-      'hasGames': 'Связанные игры',
     };
     return Wrap(
       spacing: 10,
       runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        for (final entry in options.entries)
+        for (final entry in relations.entries)
           SizedBox(
             width: 175,
             child: DropdownButtonFormField<String>(
@@ -485,35 +587,72 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
               ),
               items: [
                 const DropdownMenuItem(value: '', child: Text('Все')),
-                ...entry.value.map(
-                  (option) => DropdownMenuItem(
-                    value: option.key,
-                    child: Text(option.value, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
+                ...provider
+                    .active(entry.value)
+                    .map(
+                      (record) => DropdownMenuItem(
+                        value: '${recordId(record)}',
+                        child: Text(
+                          recordTitle(record),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
               ],
-              onChanged: (value) => _changeFilters(entry.key, value ?? ''),
+              onChanged: (value) => _filter(entry.key, value ?? ''),
             ),
           ),
+        if (widget.kind == CatalogKind.games) ...[
+          _textFilter('platform', 'Платформа'),
+          _textFilter('ageRating', 'Возраст'),
+          _textFilter('priceMin', 'Цена от'),
+          _textFilter('priceMax', 'Цена до'),
+        ],
         if ([
           CatalogKind.games,
           CatalogKind.developers,
           CatalogKind.publishers,
         ].contains(widget.kind)) ...[
-          _rangeField('yearMin', 'Год от'),
-          _rangeField('yearMax', 'Год до'),
+          _textFilter('yearMin', 'Год от'),
+          _textFilter('yearMax', 'Год до'),
         ],
-        if (widget.kind == CatalogKind.games) ...[
-          _rangeField('priceMin', 'Цена от'),
-          _rangeField('priceMax', 'Цена до'),
-        ],
+        if ([
+          CatalogKind.developers,
+          CatalogKind.publishers,
+          CatalogKind.players,
+        ].contains(widget.kind))
+          _textFilter('country', 'Страна'),
+        if (widget.kind == CatalogKind.players)
+          _textFilter('platform', 'Платформа'),
+        if (widget.kind == CatalogKind.genres)
+          SizedBox(
+            width: 175,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('hasGames-$filterRevision'),
+              initialValue: filters['hasGames']?.isNotEmpty == true
+                  ? filters['hasGames']
+                  : null,
+              decoration: const InputDecoration(
+                labelText: 'Связанные игры',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: '', child: Text('Все')),
+                DropdownMenuItem(value: 'yes', child: Text('Есть игры')),
+                DropdownMenuItem(value: 'no', child: Text('Без игр')),
+              ],
+              onChanged: (value) => _filter('hasGames', value ?? ''),
+            ),
+          ),
         OutlinedButton.icon(
-          onPressed: () => setState(() {
-            filters.clear();
-            filterRevision++;
-            pageIndex = 0;
-            selectedIds.clear();
-          }),
+          onPressed: () {
+            setState(() {
+              filters.clear();
+              filterRevision++;
+              pageIndex = 0;
+            });
+            _load();
+          },
           icon: const Icon(Icons.clear),
           label: const Text('Сбросить фильтры'),
         ),
@@ -521,211 +660,115 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     );
   }
 
-  Widget _rangeField(String key, String label) => SizedBox(
-    width: 110,
+  Widget _textFilter(String key, String label) => SizedBox(
+    width: 120,
     child: TextFormField(
       key: ValueKey('${widget.kind.name}-$key-$filterRevision'),
       initialValue: filters[key],
-      keyboardType: TextInputType.number,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
       ),
-      onChanged: (value) => _changeFilters(key, value),
+      onChanged: (value) => _filter(key, value),
     ),
   );
-
-  bool _matchesFilters(Object record, CatalogProvider provider) {
-    bool eq(String key, String value) =>
-        (filters[key]?.isEmpty ?? true) || filters[key] == value;
-    bool range(String prefix, num value) {
-      final min = num.tryParse(filters['${prefix}Min'] ?? '');
-      final max = num.tryParse(filters['${prefix}Max'] ?? '');
-      return (min == null || value >= min) && (max == null || value <= max);
-    }
-
-    return switch (record) {
-      Game g =>
-        ((filters['genreId']?.isEmpty ?? true) ||
-                g.genreIds.contains(int.tryParse(filters['genreId']!) ?? -1)) &&
-            ((filters['developerId']?.isEmpty ?? true) ||
-                g.developerIds.contains(
-                  int.tryParse(filters['developerId']!) ?? -1,
-                )) &&
-            eq('publisherId', '${g.publisherId}') &&
-            eq('platform', g.platform) &&
-            eq('ageRating', '${g.ageRating}') &&
-            range('year', g.releaseYear) &&
-            range('price', g.price),
-      Developer d => eq('country', d.country) && range('year', d.foundedYear),
-      Publisher p => eq('country', p.country) && range('year', p.foundedYear),
-      Genre g =>
-        (filters['hasGames']?.isEmpty ?? true) ||
-            (filters['hasGames'] == 'yes') ==
-                provider.games.getAll().any(
-                  (game) => game.genreIds.contains(g.id),
-                ),
-      Player p =>
-        eq('country', p.profile.country) &&
-            eq('platform', p.profile.favoritePlatform),
-      _ => true,
-    };
-  }
-
-  String _searchText(
-    Object record,
-    CatalogProvider provider,
-  ) => switch (record) {
+  String _subtitle(Object record) => switch (record) {
     Game game =>
-      '${game.title} ${game.sku} ${game.genre} ${game.platform} '
-              '${game.genreIds.map((id) => provider.genres.getById(id)?.name).join(' ')} '
-              '${game.developerIds.map((id) => provider.developers.getById(id)?.name).join(' ')} '
-              '${provider.publishers.getById(game.publisherId)?.name}'
-          .toLowerCase(),
-    Developer value =>
-      '${value.name} ${value.country} ${value.description}'.toLowerCase(),
-    Genre value => '${value.name} ${value.description}'.toLowerCase(),
-    Publisher value =>
-      '${value.name} ${value.country} ${value.email}'.toLowerCase(),
-    Player value =>
-      '${value.fullName} ${value.username} ${value.email} '
-              '${value.profile.country} ${value.profile.favoritePlatform}'
-          .toLowerCase(),
+      '${game.genre} • ${game.platform} • ${game.releaseYear} • ${game.price} ₽',
+    Developer developer => '${developer.country} • ${developer.foundedYear}',
+    Genre genre => genre.description,
+    Publisher publisher => '${publisher.country} • ${publisher.foundedYear}',
+    Player player => '${player.username} • ${player.profile.country}',
     _ => '',
   };
-  Comparable<Object> _sortValue(Object record, String field) =>
-      switch (record) {
-        Game g => switch (field) {
-          'year' => g.releaseYear,
-          'price' => g.price,
-          'rating' => g.rating,
-          'copiesAvailable' => g.copiesAvailable,
-          _ => g.title,
-        },
-        Developer d => switch (field) {
-          'country' => d.country,
-          'year' => d.foundedYear,
-          _ => d.name,
-        },
-        Genre g => g.name,
-        Publisher p => switch (field) {
-          'country' => p.country,
-          'year' => p.foundedYear,
-          _ => p.name,
-        },
-        Player p => switch (field) {
-          'country' => p.profile.country,
-          'username' => p.username,
-          _ => p.fullName,
-        },
-        _ => '',
-      };
-  String _subtitle(Object record, CatalogProvider provider) => switch (record) {
-    Game g => '${g.genre} • ${g.platform} • ${g.releaseYear} • ${g.price} ₽',
-    Developer d => '${d.country} • основана в ${d.foundedYear}',
-    Genre g =>
-      '${g.description} • игр: ${provider.games.getAll().where((game) => game.genreIds.contains(g.id)).length}',
-    Publisher p => '${p.country} • основан в ${p.foundedYear}',
-    Player p =>
-      '${p.username} • ${p.profile.country} • ${p.profile.favoritePlatform}',
-    _ => '',
+  List<EntityTableColumn<Object>> _columns() => switch (widget.kind) {
+    CatalogKind.games => [
+      EntityTableColumn(
+        title: 'Название',
+        sortField: 'title',
+        builder: (record) => Text((record as Game).title),
+      ),
+      EntityTableColumn(
+        title: 'Жанр',
+        builder: (record) => Text((record as Game).genre),
+      ),
+      EntityTableColumn(
+        title: 'Год',
+        sortField: 'year',
+        builder: (record) => Text('${(record as Game).releaseYear}'),
+      ),
+      EntityTableColumn(
+        title: 'Цена',
+        sortField: 'price',
+        builder: (record) => Text('${(record as Game).price} ₽'),
+      ),
+      EntityTableColumn(
+        title: 'Рейтинг',
+        sortField: 'rating',
+        builder: (record) => Text('${(record as Game).rating}'),
+      ),
+    ],
+    CatalogKind.developers => [
+      EntityTableColumn(
+        title: 'Название',
+        sortField: 'name',
+        builder: (record) => Text((record as Developer).name),
+      ),
+      EntityTableColumn(
+        title: 'Страна',
+        sortField: 'country',
+        builder: (record) => Text((record as Developer).country),
+      ),
+      EntityTableColumn(
+        title: 'Год',
+        sortField: 'year',
+        builder: (record) => Text('${(record as Developer).foundedYear}'),
+      ),
+    ],
+    CatalogKind.genres => [
+      EntityTableColumn(
+        title: 'Жанр',
+        sortField: 'name',
+        builder: (record) => Text((record as Genre).name),
+      ),
+      EntityTableColumn(
+        title: 'Описание',
+        builder: (record) => Text((record as Genre).description),
+      ),
+    ],
+    CatalogKind.publishers => [
+      EntityTableColumn(
+        title: 'Издатель',
+        sortField: 'name',
+        builder: (record) => Text((record as Publisher).name),
+      ),
+      EntityTableColumn(
+        title: 'Страна',
+        sortField: 'country',
+        builder: (record) => Text((record as Publisher).country),
+      ),
+      EntityTableColumn(
+        title: 'Год',
+        sortField: 'year',
+        builder: (record) => Text('${(record as Publisher).foundedYear}'),
+      ),
+    ],
+    CatalogKind.players => [
+      EntityTableColumn(
+        title: 'Имя',
+        sortField: 'fullName',
+        builder: (record) => Text((record as Player).fullName),
+      ),
+      EntityTableColumn(
+        title: 'Никнейм',
+        sortField: 'username',
+        builder: (record) => Text((record as Player).username),
+      ),
+      EntityTableColumn(
+        title: 'Страна',
+        sortField: 'country',
+        builder: (record) => Text((record as Player).profile.country),
+      ),
+    ],
   };
-  List<EntityTableColumn<Object>> _columns(CatalogProvider provider) =>
-      switch (widget.kind) {
-        CatalogKind.games => [
-          EntityTableColumn(
-            title: 'Название',
-            sortField: 'title',
-            builder: (r) => Text((r as Game).title),
-          ),
-          EntityTableColumn(
-            title: 'Жанр',
-            builder: (r) => Text((r as Game).genre),
-          ),
-          EntityTableColumn(
-            title: 'Платформа',
-            builder: (r) => Text((r as Game).platform),
-          ),
-          EntityTableColumn(
-            title: 'Год',
-            sortField: 'year',
-            numeric: true,
-            builder: (r) => Text('${(r as Game).releaseYear}'),
-          ),
-          EntityTableColumn(
-            title: 'Цена',
-            sortField: 'price',
-            numeric: true,
-            builder: (r) => Text('${(r as Game).price.toStringAsFixed(2)} ₽'),
-          ),
-          EntityTableColumn(
-            title: 'Рейтинг',
-            sortField: 'rating',
-            numeric: true,
-            builder: (r) => Text('${(r as Game).rating}'),
-          ),
-        ],
-        CatalogKind.developers => [
-          EntityTableColumn(
-            title: 'Название',
-            sortField: 'name',
-            builder: (r) => Text((r as Developer).name),
-          ),
-          EntityTableColumn(
-            title: 'Страна',
-            sortField: 'country',
-            builder: (r) => Text((r as Developer).country),
-          ),
-          EntityTableColumn(
-            title: 'Год',
-            sortField: 'year',
-            builder: (r) => Text('${(r as Developer).foundedYear}'),
-          ),
-        ],
-        CatalogKind.genres => [
-          EntityTableColumn(
-            title: 'Жанр',
-            sortField: 'name',
-            builder: (r) => Text((r as Genre).name),
-          ),
-          EntityTableColumn(
-            title: 'Описание',
-            builder: (r) => Text((r as Genre).description),
-          ),
-        ],
-        CatalogKind.publishers => [
-          EntityTableColumn(
-            title: 'Издатель',
-            sortField: 'name',
-            builder: (r) => Text((r as Publisher).name),
-          ),
-          EntityTableColumn(
-            title: 'Страна',
-            sortField: 'country',
-            builder: (r) => Text((r as Publisher).country),
-          ),
-          EntityTableColumn(
-            title: 'Год',
-            sortField: 'year',
-            builder: (r) => Text('${(r as Publisher).foundedYear}'),
-          ),
-        ],
-        CatalogKind.players => [
-          EntityTableColumn(
-            title: 'Имя',
-            sortField: 'fullName',
-            builder: (r) => Text((r as Player).fullName),
-          ),
-          EntityTableColumn(
-            title: 'Никнейм',
-            sortField: 'username',
-            builder: (r) => Text((r as Player).username),
-          ),
-          EntityTableColumn(
-            title: 'Страна',
-            sortField: 'country',
-            builder: (r) => Text((r as Player).profile.country),
-          ),
-        ],
-      };
 }

@@ -22,7 +22,6 @@ extension CatalogKindInfo on CatalogKind {
     CatalogKind.players => 'Игрок',
   };
   String get path => name;
-  String get storageKey => '${name}_v2';
 }
 
 int recordId(Object record) => switch (record) {
@@ -66,39 +65,3 @@ Object decodeRecord(CatalogKind kind, Map<String, dynamic> json) =>
       CatalogKind.players => Player.fromJson(json),
     };
 
-class CatalogRepository<T extends Object> {
-  final List<T> _items;
-  CatalogRepository(Iterable<T> initial) : _items = List<T>.of(initial);
-  List<T> getAll() => List<T>.unmodifiable(_items);
-  T? getById(int id) {
-    for (final item in _items) {
-      if (recordId(item) == id) return item;
-    }
-    return null;
-  }
-
-  int nextId() =>
-      _items.fold<int>(
-        0,
-        (max, item) => recordId(item) > max ? recordId(item) : max,
-      ) +
-      1;
-  void replaceAll(Iterable<T> values) {
-    _items
-      ..clear()
-      ..addAll(values);
-  }
-
-  void put(T value) {
-    final index = _items.indexWhere(
-      (item) => recordId(item) == recordId(value),
-    );
-    if (index < 0) {
-      _items.add(value);
-    } else {
-      _items[index] = value;
-    }
-  }
-
-  void remove(int id) => _items.removeWhere((item) => recordId(item) == id);
-}

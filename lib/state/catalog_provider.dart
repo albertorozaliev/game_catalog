@@ -1,297 +1,208 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../data/demo_data.dart';
-import '../models/developer.dart';
-import '../models/game.dart';
-import '../models/genre.dart';
-import '../models/json_helpers.dart';
-import '../models/player.dart';
-import '../models/publisher.dart';
+import '../models/page.dart';
+import '../network/api_client.dart';
+import '../network/app_exception.dart';
+import '../network/request_handle.dart';
+import '../repositories/api_catalog_repository.dart';
 import '../repositories/catalog_repository.dart';
 
-class CatalogProvider extends ChangeNotifier {
-  late final CatalogRepository<Game> games;
-  late final CatalogRepository<Developer> developers;
-  late final CatalogRepository<Genre> genres;
-  late final CatalogRepository<Publisher> publishers;
-  late final CatalogRepository<Player> players;
-  bool ready = false;
-  String? notice;
-  CatalogProvider() {
-    games = CatalogRepository(DemoData.games());
-    developers = CatalogRepository(DemoData.developers());
-    genres = CatalogRepository(DemoData.genres());
-    publishers = CatalogRepository(DemoData.publishers());
-    players = CatalogRepository(DemoData.players());
-    initialize();
-  }
+class SaveOutcome {
+  final Object? record;
+  final Map<String, String> errors;
+  const SaveOutcome({this.record, this.errors = const {}});
+}
 
-  List<Object> all(CatalogKind kind) => switch (kind) {
-    CatalogKind.games => games.getAll(),
-    CatalogKind.developers => developers.getAll(),
-    CatalogKind.genres => genres.getAll(),
-    CatalogKind.publishers => publishers.getAll(),
-    CatalogKind.players => players.getAll(),
-  };
+class CatalogProvider extends ChangeNotifier {
+  final ApiClient client;
+  late final Map<CatalogKind, ApiCatalogRepository> repositories;
+  final Map<CatalogKind, List<Object>> _referenceCache = {};
+  final Map<CatalogKind, Map<int, Object>> _details = {};
+  final Set<String> _busy = {};
+  Future<void>? _loadingReferences;
+  bool ready = true;
+  String? notice;
+  int debugDelayMs = 0;
+  bool debugFail500 = false;
+
+  CatalogProvider({ApiClient? client}) : client = client ?? ApiClient() {
+    repositories = {
+      for (final kind in CatalogKind.values)
+        kind: ApiCatalogRepository(this.client, kind),
+    };
+  }
+  bool isBusy(String key) => _busy.contains(key);
+  List<Object> all(CatalogKind kind) =>
+      List.unmodifiable(_referenceCache[kind] ?? []);
   List<Object> active(CatalogKind kind) =>
       all(kind).where((item) => recordDeletedAt(item) == null).toList();
-  Object? byId(CatalogKind kind, int id) => switch (kind) {
-    CatalogKind.games => games.getById(id),
-    CatalogKind.developers => developers.getById(id),
-    CatalogKind.genres => genres.getById(id),
-    CatalogKind.publishers => publishers.getById(id),
-    CatalogKind.players => players.getById(id),
-  };
-  int nextId(CatalogKind kind) => switch (kind) {
-    CatalogKind.games => games.nextId(),
-    CatalogKind.developers => developers.nextId(),
-    CatalogKind.genres => genres.nextId(),
-    CatalogKind.publishers => publishers.nextId(),
-    CatalogKind.players => players.nextId(),
-  };
-
-  Future<void> initialize() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      for (final kind in CatalogKind.values) {
-        final raw = prefs.getString(kind.storageKey);
-        if (raw == null) {
-          if (prefs.containsKey('${kind.name}_v1')) {
-            notice =
-                'Формат данных обновлён. Старые записи раздела «${kind.label}» '
-                'сохранены под прежним ключом; загружены демонстрационные данные.';
-          }
-          await _save(kind, prefs);
-          continue;
-        }
-        try {
-          final decoded = jsonDecode(raw);
-          if (decoded is! List) throw const FormatException('Ожидался список');
-          final records = <Object>[];
-          for (final item in decoded) {
-            if (item is! Map) continue;
-            final record = decodeRecord(kind, jsonObject(item));
-            if (recordId(record) > 0) records.add(record);
-          }
-          _replace(kind, records);
-        } catch (_) {
-          notice =
-              'Данные раздела «${kind.label}» имеют несовместимый формат. '
-              'Старая копия оставлена в хранилище; показаны демонстрационные данные.';
-        }
-      }
-    } catch (_) {
-      notice =
-          'Локальное хранилище недоступно. Изменения могут не сохраниться.';
-    }
-    ready = true;
+  Object? byId(CatalogKind kind, int id) =>
+      _details[kind]?[id] ??
+      (all(kind).where((item) => recordId(item) == id).firstOrNull);
+  void setDebug({int? delayMs, bool? fail500}) {
+    if (delayMs != null) debugDelayMs = delayMs;
+    if (fail500 != null) debugFail500 = fail500;
     notifyListeners();
   }
 
-  void _replace(CatalogKind kind, List<Object> records) {
-    switch (kind) {
-      case CatalogKind.games:
-        games.replaceAll(records.cast<Game>());
-      case CatalogKind.developers:
-        developers.replaceAll(records.cast<Developer>());
-      case CatalogKind.genres:
-        genres.replaceAll(records.cast<Genre>());
-      case CatalogKind.publishers:
-        publishers.replaceAll(records.cast<Publisher>());
-      case CatalogKind.players:
-        players.replaceAll(records.cast<Player>());
-    }
-  }
-
-  void _put(CatalogKind kind, Object record) {
-    switch (kind) {
-      case CatalogKind.games:
-        games.put(record as Game);
-      case CatalogKind.developers:
-        developers.put(record as Developer);
-      case CatalogKind.genres:
-        genres.put(record as Genre);
-      case CatalogKind.publishers:
-        publishers.put(record as Publisher);
-      case CatalogKind.players:
-        players.put(record as Player);
-    }
-  }
-
-  void _remove(CatalogKind kind, int id) {
-    switch (kind) {
-      case CatalogKind.games:
-        games.remove(id);
-      case CatalogKind.developers:
-        developers.remove(id);
-      case CatalogKind.genres:
-        genres.remove(id);
-      case CatalogKind.publishers:
-        publishers.remove(id);
-      case CatalogKind.players:
-        players.remove(id);
-    }
-  }
-
-  Future<void> _save(CatalogKind kind, [SharedPreferences? supplied]) async {
-    final prefs = supplied ?? await SharedPreferences.getInstance();
-    final ok = await prefs.setString(
-      kind.storageKey,
-      jsonEncode(all(kind).map(recordJson).toList()),
-    );
-    if (!ok) throw StateError('Не удалось сохранить раздел «${kind.label}»');
-  }
-
-  bool skuExists(String sku, int? exceptId) =>
-      active(CatalogKind.games).cast<Game>().any(
-        (game) =>
-            game.id != exceptId &&
-            game.sku.trim().toLowerCase() == sku.trim().toLowerCase(),
-      );
-  bool emailExists(String email, int? exceptId) =>
-      active(CatalogKind.players).cast<Player>().any(
-        (player) =>
-            player.id != exceptId &&
-            player.email.trim().toLowerCase() == email.trim().toLowerCase(),
-      );
-
-  Map<String, String> validateRelations(CatalogKind kind, Object record) {
-    final errors = <String, String>{};
-    if (record is Game) {
-      final publisher = publishers.getById(record.publisherId);
-      if (publisher == null || publisher.deletedAt != null) {
-        errors['publisherId'] = 'Выберите издателя';
-      }
-      if (record.developerIds.isEmpty ||
-          record.developerIds.any(
-            (id) =>
-                developers.getById(id)?.deletedAt != null ||
-                developers.getById(id) == null,
-          )) {
-        errors['developerIds'] = 'Выберите хотя бы одного разработчика';
-      } else if (publisher != null &&
-          record.developerIds.any(
-            (id) => !publisher.developerIds.contains(id),
-          )) {
-        errors['developerIds'] = 'Выбраны разработчики вне списка издателя';
-      }
-      if (record.genreIds.isEmpty ||
-          record.genreIds.any(
-            (id) =>
-                genres.getById(id)?.deletedAt != null ||
-                genres.getById(id) == null,
-          )) {
-        errors['genreIds'] = 'Выберите хотя бы один жанр';
-      }
-      if (skuExists(record.sku, record.id)) {
-        errors['sku'] = 'Игра с таким артикулом уже существует';
-      }
-    }
-    if (record is Publisher) {
-      if (record.developerIds.any(
-        (id) =>
-            developers.getById(id)?.deletedAt != null ||
-            developers.getById(id) == null,
-      )) {
-        errors['developerIds'] = 'Выберите существующих разработчиков';
-      }
-      final used = games
-          .getAll()
-          .where((game) => game.publisherId == record.id)
-          .expand((game) => game.developerIds)
-          .toSet();
-      if (!record.developerIds.toSet().containsAll(used)) {
-        errors['developerIds'] =
-            'Нельзя убрать разработчиков, связанных с играми издателя';
-      }
-    }
-    if (record is Player && emailExists(record.email, record.id)) {
-      errors['email'] = 'Игрок с такой электронной почтой уже существует';
-    }
-    return errors;
-  }
-
-  Future<Map<String, String>> put(CatalogKind kind, Object record) async {
-    final errors = validateRelations(kind, record);
-    if (errors.isNotEmpty) return errors;
-    final previous = byId(kind, recordId(record));
-    _put(kind, record);
-    try {
-      await _save(kind);
-    } catch (_) {
-      if (previous == null) {
-        _remove(kind, recordId(record));
-      } else {
-        _put(kind, previous);
-      }
-      return {'_save': 'Не удалось сохранить данные. Повторите попытку.'};
-    }
-    notifyListeners();
-    return {};
-  }
-
-  int referenceCount(CatalogKind kind, int id) => switch (kind) {
-    CatalogKind.publishers =>
-      games.getAll().where((game) => game.publisherId == id).length,
-    CatalogKind.developers =>
-      games.getAll().where((game) => game.developerIds.contains(id)).length +
-          publishers
-              .getAll()
-              .where((publisher) => publisher.developerIds.contains(id))
-              .length,
-    CatalogKind.genres =>
-      games.getAll().where((game) => game.genreIds.contains(id)).length,
-    _ => 0,
+  Map<String, dynamic> withDebug(Map<String, dynamic> query) => {
+    ...query,
+    if (kDebugMode && debugDelayMs > 0) '__delay': debugDelayMs,
+    if (kDebugMode && debugFail500) '__fail': 500,
   };
-  Future<String?> delete(
+
+  Future<AppPage<Object>> fetchPage(
+    CatalogKind kind,
+    Map<String, dynamic> query, {
+    RequestHandle? handle,
+  }) async => repositories[kind]!.list(withDebug(query), handle: handle);
+
+  Future<Object> fetchOne(
     CatalogKind kind,
     int id, {
-    bool permanent = false,
+    RequestHandle? handle,
   }) async {
-    final count = referenceCount(kind, id);
-    if (count > 0) {
-      return kind == CatalogKind.publishers
-          ? 'Невозможно удалить издателя. С ним связано $count игр'
-          : 'Невозможно удалить запись. С ней связано $count записей';
-    }
-    final previous = byId(kind, id);
-    if (previous == null) return null;
-    if (permanent) {
-      _remove(kind, id);
-    } else {
-      final json = recordJson(previous)
-        ..['deletedAt'] = DateTime.now().toIso8601String();
-      _put(kind, decodeRecord(kind, json));
-    }
-    try {
-      await _save(kind);
-    } catch (_) {
-      _put(kind, previous);
-      return 'Не удалось сохранить удаление';
-    }
+    final record = await repositories[kind]!.get(id, handle: handle);
+    (_details[kind] ??= {})[id] = record;
     notifyListeners();
-    return null;
+    return record;
   }
 
-  Future<String?> restore(CatalogKind kind, int id) async {
-    final previous = byId(kind, id);
-    if (previous == null) return null;
-    final json = recordJson(previous)..['deletedAt'] = null;
-    final restored = decodeRecord(kind, json);
-    final errors = validateRelations(kind, restored);
-    if (errors.isNotEmpty) return errors.values.first;
-    _put(kind, restored);
-    try {
-      await _save(kind);
-    } catch (_) {
-      _put(kind, previous);
-      return 'Не удалось сохранить восстановление';
+  Future<void> loadReferences({bool force = false}) async {
+    if (!force &&
+        [
+          CatalogKind.developers,
+          CatalogKind.genres,
+          CatalogKind.publishers,
+        ].every(_referenceCache.containsKey)) {
+      return;
     }
-    notifyListeners();
-    return null;
+    if (!force && _loadingReferences != null) return _loadingReferences!;
+    final future =
+        Future.wait([
+          for (final kind in [
+            CatalogKind.developers,
+            CatalogKind.genres,
+            CatalogKind.publishers,
+          ])
+            repositories[kind]!.list({'page': 0, 'pageSize': 1000}),
+        ]).then((pages) {
+          for (var index = 0; index < pages.length; index++) {
+            final kind = [
+              CatalogKind.developers,
+              CatalogKind.genres,
+              CatalogKind.publishers,
+            ][index];
+            _referenceCache[kind] = pages[index].content;
+          }
+          notifyListeners();
+        });
+    _loadingReferences = future;
+    try {
+      await future;
+    } finally {
+      _loadingReferences = null;
+    }
   }
 
+  Future<T> _operation<T>(String key, Future<T> Function() action) async {
+    if (_busy.contains(key)) {
+      throw const AppException('Операция уже выполняется');
+    }
+    _busy.add(key);
+    notifyListeners();
+    try {
+      return await action();
+    } finally {
+      _busy.remove(key);
+      notifyListeners();
+    }
+  }
+
+  Future<SaveOutcome> put(
+    CatalogKind kind,
+    Object record, {
+    bool create = false,
+  }) => _operation('save-${kind.name}-${recordId(record)}', () async {
+    try {
+      final saved = await repositories[kind]!.put(record, create: create);
+      (_details[kind] ??= {})[recordId(saved)] = saved;
+      if ([
+        CatalogKind.developers,
+        CatalogKind.genres,
+        CatalogKind.publishers,
+      ].contains(kind)) {
+        _referenceCache.remove(kind);
+        await loadReferences(force: true);
+      }
+      notifyListeners();
+      return SaveOutcome(record: saved);
+    } on ValidationException catch (error) {
+      return SaveOutcome(
+        errors: {
+          for (final entry in error.errors.entries)
+            entry.key: entry.value.isEmpty ? error.message : entry.value.first,
+        },
+      );
+    }
+  });
+
+  Future<void> delete(CatalogKind kind, int id, {bool permanent = false}) =>
+      _operation('delete-${kind.name}-$id', () async {
+        await repositories[kind]!.delete(id, permanent: permanent);
+        _details[kind]?.remove(id);
+        if ([
+          CatalogKind.developers,
+          CatalogKind.genres,
+          CatalogKind.publishers,
+        ].contains(kind)) {
+          _referenceCache.remove(kind);
+          await loadReferences(force: true);
+        }
+        notifyListeners();
+      });
+
+  Future<void> bulkDelete(
+    CatalogKind kind,
+    List<int> ids, {
+    bool permanent = false,
+  }) => _operation('bulk-${kind.name}', () async {
+    await repositories[kind]!.bulkDelete(ids, permanent: permanent);
+    for (final id in ids) {
+      _details[kind]?.remove(id);
+    }
+    if ([
+      CatalogKind.developers,
+      CatalogKind.genres,
+      CatalogKind.publishers,
+    ].contains(kind)) {
+      _referenceCache.remove(kind);
+      await loadReferences(force: true);
+    }
+    notifyListeners();
+  });
+
+  Future<Object> restore(CatalogKind kind, int id) =>
+      _operation('restore-${kind.name}-$id', () async {
+        final record = await repositories[kind]!.restore(id);
+        (_details[kind] ??= {})[id] = record;
+        if ([
+          CatalogKind.developers,
+          CatalogKind.genres,
+          CatalogKind.publishers,
+        ].contains(kind)) {
+          _referenceCache.remove(kind);
+          await loadReferences(force: true);
+        }
+        notifyListeners();
+        return record;
+      });
+
+  Future<Object> claimGame(int id) => _operation('claim-games-$id', () async {
+    final record = await repositories[CatalogKind.games]!.claim(id);
+    (_details[CatalogKind.games] ??= {})[id] = record;
+    notifyListeners();
+    return record;
+  });
   void dismissNotice() {
     notice = null;
     notifyListeners();

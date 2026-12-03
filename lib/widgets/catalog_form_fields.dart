@@ -328,7 +328,8 @@ List<Object> relationOptions(
       publisherId == 0) {
     return all;
   }
-  final publisher = provider.publishers.getById(publisherId);
+  final publisher =
+      provider.byId(CatalogKind.publishers, publisherId) as Publisher?;
   if (publisher == null) return [];
   return all
       .where((item) => publisher.developerIds.contains(recordId(item)))

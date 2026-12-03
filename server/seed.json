@@ -1,0 +1,985 @@
+{
+  "games": [
+    {
+      "id": 1,
+      "title": "The Witcher 3",
+      "genre": "RPG",
+      "platform": "PC",
+      "releaseYear": 2015,
+      "developerId": 1,
+      "price": 29.99,
+      "rating": 9.8,
+      "sku": "GC-0001",
+      "description": "The Witcher 3 — игра жанра RPG.",
+      "ageRating": 12,
+      "publisherId": 1,
+      "developerIds": [
+        1,
+        9
+      ],
+      "genreIds": [
+        1,
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 105,
+      "copiesAvailable": 73,
+      "deletedAt": null
+    },
+    {
+      "id": 2,
+      "title": "Cyberpunk 2077",
+      "genre": "RPG",
+      "platform": "PC",
+      "releaseYear": 2020,
+      "developerId": 1,
+      "price": 39.99,
+      "rating": 8.5,
+      "sku": "GC-0002",
+      "description": "Cyberpunk 2077 — игра жанра RPG.",
+      "ageRating": 12,
+      "publisherId": 1,
+      "developerIds": [
+        1
+      ],
+      "genreIds": [
+        1
+      ],
+      "imageUrl": "",
+      "copiesTotal": 110,
+      "copiesAvailable": 76,
+      "deletedAt": null
+    },
+    {
+      "id": 3,
+      "title": "Minecraft",
+      "genre": "Sandbox",
+      "platform": "PC",
+      "releaseYear": 2011,
+      "developerId": 2,
+      "price": 26.95,
+      "rating": 9.5,
+      "sku": "GC-0003",
+      "description": "Minecraft — игра жанра Sandbox.",
+      "ageRating": 12,
+      "publisherId": 2,
+      "developerIds": [
+        2
+      ],
+      "genreIds": [
+        5,
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 115,
+      "copiesAvailable": 79,
+      "deletedAt": null
+    },
+    {
+      "id": 4,
+      "title": "Grand Theft Auto V",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2013,
+      "developerId": 3,
+      "price": 29.99,
+      "rating": 9.2,
+      "sku": "GC-0004",
+      "description": "Grand Theft Auto V — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 3,
+      "developerIds": [
+        3
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 120,
+      "copiesAvailable": 82,
+      "deletedAt": null
+    },
+    {
+      "id": 5,
+      "title": "Red Dead Redemption 2",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2018,
+      "developerId": 3,
+      "price": 39.99,
+      "rating": 9.7,
+      "sku": "GC-0005",
+      "description": "Red Dead Redemption 2 — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 3,
+      "developerIds": [
+        3
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 125,
+      "copiesAvailable": 85,
+      "deletedAt": null
+    },
+    {
+      "id": 6,
+      "title": "The Last of Us",
+      "genre": "Adventure",
+      "platform": "PS5",
+      "releaseYear": 2022,
+      "developerId": 4,
+      "price": 49.99,
+      "rating": 9.1,
+      "sku": "GC-0006",
+      "description": "The Last of Us — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 4,
+      "developerIds": [
+        4
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 130,
+      "copiesAvailable": 88,
+      "deletedAt": null
+    },
+    {
+      "id": 7,
+      "title": "God of War",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2018,
+      "developerId": 5,
+      "price": 39.99,
+      "rating": 9.6,
+      "sku": "GC-0007",
+      "description": "God of War — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 5,
+      "developerIds": [
+        5
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 135,
+      "copiesAvailable": 91,
+      "deletedAt": null
+    },
+    {
+      "id": 8,
+      "title": "Horizon Zero Dawn",
+      "genre": "Adventure",
+      "platform": "PC",
+      "releaseYear": 2017,
+      "developerId": 6,
+      "price": 29.99,
+      "rating": 8.9,
+      "sku": "GC-0008",
+      "description": "Horizon Zero Dawn — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 5,
+      "developerIds": [
+        6
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 140,
+      "copiesAvailable": 94,
+      "deletedAt": null
+    },
+    {
+      "id": 9,
+      "title": "Death Stranding",
+      "genre": "Adventure",
+      "platform": "PC",
+      "releaseYear": 2019,
+      "developerId": 7,
+      "price": 39.99,
+      "rating": 8.4,
+      "sku": "GC-0009",
+      "description": "Death Stranding — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 6,
+      "developerIds": [
+        7
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 145,
+      "copiesAvailable": 97,
+      "deletedAt": null
+    },
+    {
+      "id": 10,
+      "title": "Resident Evil 4",
+      "genre": "Horror",
+      "platform": "PS5",
+      "releaseYear": 2023,
+      "developerId": 8,
+      "price": 49.99,
+      "rating": 9.3,
+      "sku": "GC-0010",
+      "description": "Resident Evil 4 — игра жанра Horror.",
+      "ageRating": 18,
+      "publisherId": 6,
+      "developerIds": [
+        8
+      ],
+      "genreIds": [
+        4
+      ],
+      "imageUrl": "",
+      "copiesTotal": 150,
+      "copiesAvailable": 100,
+      "deletedAt": null
+    },
+    {
+      "id": 11,
+      "title": "The Witcher 2",
+      "genre": "RPG",
+      "platform": "PC",
+      "releaseYear": 2011,
+      "developerId": 1,
+      "price": 19.99,
+      "rating": 8.7,
+      "sku": "GC-0011",
+      "description": "The Witcher 2 — игра жанра RPG.",
+      "ageRating": 12,
+      "publisherId": 1,
+      "developerIds": [
+        1
+      ],
+      "genreIds": [
+        1
+      ],
+      "imageUrl": "",
+      "copiesTotal": 155,
+      "copiesAvailable": 103,
+      "deletedAt": null
+    },
+    {
+      "id": 12,
+      "title": "Minecraft Dungeons",
+      "genre": "Adventure",
+      "platform": "PC",
+      "releaseYear": 2020,
+      "developerId": 2,
+      "price": 19.99,
+      "rating": 7.8,
+      "sku": "GC-0012",
+      "description": "Minecraft Dungeons — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 2,
+      "developerIds": [
+        2
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 160,
+      "copiesAvailable": 106,
+      "deletedAt": null
+    },
+    {
+      "id": 13,
+      "title": "Bully",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2006,
+      "developerId": 3,
+      "price": 14.99,
+      "rating": 8.2,
+      "sku": "GC-0013",
+      "description": "Bully — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 3,
+      "developerIds": [
+        3
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 165,
+      "copiesAvailable": 109,
+      "deletedAt": null
+    },
+    {
+      "id": 14,
+      "title": "Uncharted 4",
+      "genre": "Adventure",
+      "platform": "PS5",
+      "releaseYear": 2016,
+      "developerId": 4,
+      "price": 29.99,
+      "rating": 9.4,
+      "sku": "GC-0014",
+      "description": "Uncharted 4 — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 4,
+      "developerIds": [
+        4
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 170,
+      "copiesAvailable": 112,
+      "deletedAt": null
+    },
+    {
+      "id": 15,
+      "title": "Ghost of Sparta",
+      "genre": "Action",
+      "platform": "PS5",
+      "releaseYear": 2010,
+      "developerId": 5,
+      "price": 19.99,
+      "rating": 8.6,
+      "sku": "GC-0015",
+      "description": "Ghost of Sparta — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 5,
+      "developerIds": [
+        5
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 175,
+      "copiesAvailable": 115,
+      "deletedAt": null
+    },
+    {
+      "id": 16,
+      "title": "Horizon Forbidden West",
+      "genre": "Adventure",
+      "platform": "PS5",
+      "releaseYear": 2022,
+      "developerId": 6,
+      "price": 49.99,
+      "rating": 9.0,
+      "sku": "GC-0016",
+      "description": "Horizon Forbidden West — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 5,
+      "developerIds": [
+        6
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 180,
+      "copiesAvailable": 118,
+      "deletedAt": null
+    },
+    {
+      "id": 17,
+      "title": "Death Stranding 2",
+      "genre": "Adventure",
+      "platform": "PS5",
+      "releaseYear": 2025,
+      "developerId": 7,
+      "price": 59.99,
+      "rating": 8.8,
+      "sku": "GC-0017",
+      "description": "Death Stranding 2 — игра жанра Adventure.",
+      "ageRating": 12,
+      "publisherId": 6,
+      "developerIds": [
+        7
+      ],
+      "genreIds": [
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 185,
+      "copiesAvailable": 121,
+      "deletedAt": null
+    },
+    {
+      "id": 18,
+      "title": "Resident Evil Village",
+      "genre": "Horror",
+      "platform": "PC",
+      "releaseYear": 2021,
+      "developerId": 8,
+      "price": 39.99,
+      "rating": 8.9,
+      "sku": "GC-0018",
+      "description": "Resident Evil Village — игра жанра Horror.",
+      "ageRating": 18,
+      "publisherId": 6,
+      "developerIds": [
+        8
+      ],
+      "genreIds": [
+        4
+      ],
+      "imageUrl": "",
+      "copiesTotal": 190,
+      "copiesAvailable": 124,
+      "deletedAt": null
+    },
+    {
+      "id": 19,
+      "title": "Resident Evil 7",
+      "genre": "Horror",
+      "platform": "PC",
+      "releaseYear": 2017,
+      "developerId": 8,
+      "price": 19.99,
+      "rating": 8.5,
+      "sku": "GC-0019",
+      "description": "Resident Evil 7 — игра жанра Horror.",
+      "ageRating": 18,
+      "publisherId": 6,
+      "developerIds": [
+        8
+      ],
+      "genreIds": [
+        4
+      ],
+      "imageUrl": "",
+      "copiesTotal": 195,
+      "copiesAvailable": 127,
+      "deletedAt": null
+    },
+    {
+      "id": 20,
+      "title": "Grand Theft Auto IV",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2008,
+      "developerId": 3,
+      "price": 19.99,
+      "rating": 8.8,
+      "sku": "GC-0020",
+      "description": "Grand Theft Auto IV — игра жанра Action.",
+      "ageRating": 12,
+      "publisherId": 3,
+      "developerIds": [
+        3
+      ],
+      "genreIds": [
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 200,
+      "copiesAvailable": 130,
+      "deletedAt": null
+    },
+    {
+      "id": 21,
+      "title": "Elden Ring",
+      "genre": "RPG",
+      "platform": "PC",
+      "releaseYear": 2022,
+      "developerId": 10,
+      "price": 59.99,
+      "rating": 9.7,
+      "sku": "GC-0021",
+      "description": "Ролевая игра в открытом мире",
+      "ageRating": 16,
+      "publisherId": 6,
+      "developerIds": [
+        10,
+        8
+      ],
+      "genreIds": [
+        1,
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 300,
+      "copiesAvailable": 142,
+      "deletedAt": null
+    },
+    {
+      "id": 22,
+      "title": "Sekiro",
+      "genre": "Action",
+      "platform": "PC",
+      "releaseYear": 2019,
+      "developerId": 10,
+      "price": 49.99,
+      "rating": 9.3,
+      "sku": "GC-0022",
+      "description": "Приключенческий экшен",
+      "ageRating": 18,
+      "publisherId": 6,
+      "developerIds": [
+        10
+      ],
+      "genreIds": [
+        2,
+        3
+      ],
+      "imageUrl": "",
+      "copiesTotal": 220,
+      "copiesAvailable": 84,
+      "deletedAt": null
+    },
+    {
+      "id": 23,
+      "title": "Minecraft Legends",
+      "genre": "Strategy",
+      "platform": "PC",
+      "releaseYear": 2023,
+      "developerId": 2,
+      "price": 39.99,
+      "rating": 7.1,
+      "sku": "GC-0023",
+      "description": "Стратегия во вселенной Minecraft",
+      "ageRating": 7,
+      "publisherId": 2,
+      "developerIds": [
+        2
+      ],
+      "genreIds": [
+        5,
+        6
+      ],
+      "imageUrl": "",
+      "copiesTotal": 180,
+      "copiesAvailable": 90,
+      "deletedAt": null
+    },
+    {
+      "id": 24,
+      "title": "Gran Turismo 7",
+      "genre": "Simulation",
+      "platform": "PS5",
+      "releaseYear": 2022,
+      "developerId": 5,
+      "price": 59.99,
+      "rating": 8.5,
+      "sku": "GC-0024",
+      "description": "Симулятор автогонок",
+      "ageRating": 3,
+      "publisherId": 5,
+      "developerIds": [
+        5
+      ],
+      "genreIds": [
+        7
+      ],
+      "imageUrl": "",
+      "copiesTotal": 150,
+      "copiesAvailable": 68,
+      "deletedAt": null
+    },
+    {
+      "id": 25,
+      "title": "The Last of Us Part II",
+      "genre": "Adventure",
+      "platform": "PS5",
+      "releaseYear": 2020,
+      "developerId": 4,
+      "price": 49.99,
+      "rating": 9.4,
+      "sku": "GC-0025",
+      "description": "Приключенческая игра",
+      "ageRating": 18,
+      "publisherId": 4,
+      "developerIds": [
+        4
+      ],
+      "genreIds": [
+        3,
+        2
+      ],
+      "imageUrl": "",
+      "copiesTotal": 240,
+      "copiesAvailable": 115,
+      "deletedAt": null
+    }
+  ],
+  "developers": [
+    {
+      "id": 1,
+      "name": "CD Projekt Red",
+      "country": "Poland",
+      "foundedYear": 1994,
+      "website": "https://www.cdprojekt.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 2,
+      "name": "Mojang Studios",
+      "country": "Sweden",
+      "foundedYear": 2009,
+      "website": "https://www.minecraft.net",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 3,
+      "name": "Rockstar Games",
+      "country": "USA",
+      "foundedYear": 1998,
+      "website": "https://www.rockstargames.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 4,
+      "name": "Naughty Dog",
+      "country": "USA",
+      "foundedYear": 1984,
+      "website": "https://www.naughtydog.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 5,
+      "name": "Santa Monica Studio",
+      "country": "USA",
+      "foundedYear": 1999,
+      "website": "https://sms.playstation.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 6,
+      "name": "Guerrilla Games",
+      "country": "Netherlands",
+      "foundedYear": 2000,
+      "website": "https://www.guerrilla-games.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 7,
+      "name": "Kojima Productions",
+      "country": "Japan",
+      "foundedYear": 2015,
+      "website": "https://www.kojimaproductions.jp",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 8,
+      "name": "Capcom",
+      "country": "Japan",
+      "foundedYear": 1979,
+      "website": "https://www.capcom.com",
+      "description": "",
+      "deletedAt": null
+    },
+    {
+      "id": 9,
+      "name": "CD Projekt",
+      "country": "Poland",
+      "foundedYear": 1994,
+      "website": "https://www.cdprojekt.com",
+      "description": "Издательская и игровая студия",
+      "deletedAt": null
+    },
+    {
+      "id": 10,
+      "name": "FromSoftware",
+      "country": "Japan",
+      "foundedYear": 1986,
+      "website": "https://www.fromsoftware.jp",
+      "description": "Разработчик ролевых игр",
+      "deletedAt": null
+    }
+  ],
+  "genres": [
+    {
+      "id": 1,
+      "name": "RPG",
+      "description": "Ролевые игры",
+      "deletedAt": null
+    },
+    {
+      "id": 2,
+      "name": "Action",
+      "description": "Экшен",
+      "deletedAt": null
+    },
+    {
+      "id": 3,
+      "name": "Adventure",
+      "description": "Приключения",
+      "deletedAt": null
+    },
+    {
+      "id": 4,
+      "name": "Horror",
+      "description": "Ужасы",
+      "deletedAt": null
+    },
+    {
+      "id": 5,
+      "name": "Sandbox",
+      "description": "Песочницы",
+      "deletedAt": null
+    },
+    {
+      "id": 6,
+      "name": "Strategy",
+      "description": "Стратегии",
+      "deletedAt": null
+    },
+    {
+      "id": 7,
+      "name": "Simulation",
+      "description": "Симуляторы",
+      "deletedAt": null
+    },
+    {
+      "id": 8,
+      "name": "Indie",
+      "description": "Независимые игры",
+      "deletedAt": null
+    }
+  ],
+  "publishers": [
+    {
+      "id": 1,
+      "name": "CD Projekt",
+      "country": "Poland",
+      "foundedYear": 1994,
+      "email": "contact@cdprojekt.com",
+      "website": "https://www.cdprojekt.com",
+      "developerIds": [
+        1,
+        9
+      ],
+      "deletedAt": null
+    },
+    {
+      "id": 2,
+      "name": "Xbox Game Studios",
+      "country": "USA",
+      "foundedYear": 2000,
+      "email": "contact@xbox.com",
+      "website": "https://www.xbox.com",
+      "developerIds": [
+        2
+      ],
+      "deletedAt": null
+    },
+    {
+      "id": 3,
+      "name": "Rockstar Games",
+      "country": "USA",
+      "foundedYear": 1998,
+      "email": "contact@rockstargames.com",
+      "website": "https://www.rockstargames.com",
+      "developerIds": [
+        3
+      ],
+      "deletedAt": null
+    },
+    {
+      "id": 4,
+      "name": "Sony Interactive Entertainment",
+      "country": "Japan",
+      "foundedYear": 1993,
+      "email": "contact@playstation.com",
+      "website": "https://www.playstation.com",
+      "developerIds": [
+        4,
+        5
+      ],
+      "deletedAt": null
+    },
+    {
+      "id": 5,
+      "name": "PlayStation Studios",
+      "country": "USA",
+      "foundedYear": 2005,
+      "email": "studios@playstation.com",
+      "website": "https://www.playstation.com",
+      "developerIds": [
+        5,
+        6
+      ],
+      "deletedAt": null
+    },
+    {
+      "id": 6,
+      "name": "Capcom",
+      "country": "Japan",
+      "foundedYear": 1979,
+      "email": "contact@capcom.com",
+      "website": "https://www.capcom.com",
+      "developerIds": [
+        7,
+        8,
+        10
+      ],
+      "deletedAt": null
+    }
+  ],
+  "players": [
+    {
+      "id": 1,
+      "fullName": "Игрок 1",
+      "username": "player1",
+      "email": "player1@example.com",
+      "profile": {
+        "id": 1,
+        "playerId": 1,
+        "country": "Россия",
+        "favoritePlatform": "PC",
+        "registrationDate": "2020-01-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр RPG."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 2,
+      "fullName": "Игрок 2",
+      "username": "player2",
+      "email": "player2@example.com",
+      "profile": {
+        "id": 2,
+        "playerId": 2,
+        "country": "Польша",
+        "favoritePlatform": "PS5",
+        "registrationDate": "2021-02-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Action."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 3,
+      "fullName": "Игрок 3",
+      "username": "player3",
+      "email": "player3@example.com",
+      "profile": {
+        "id": 3,
+        "playerId": 3,
+        "country": "Япония",
+        "favoritePlatform": "PC",
+        "registrationDate": "2022-03-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Adventure."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 4,
+      "fullName": "Игрок 4",
+      "username": "player4",
+      "email": "player4@example.com",
+      "profile": {
+        "id": 4,
+        "playerId": 4,
+        "country": "США",
+        "favoritePlatform": "PS5",
+        "registrationDate": "2023-04-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Horror."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 5,
+      "fullName": "Игрок 5",
+      "username": "player5",
+      "email": "player5@example.com",
+      "profile": {
+        "id": 5,
+        "playerId": 5,
+        "country": "Россия",
+        "favoritePlatform": "PC",
+        "registrationDate": "2024-05-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Sandbox."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 6,
+      "fullName": "Игрок 6",
+      "username": "player6",
+      "email": "player6@example.com",
+      "profile": {
+        "id": 6,
+        "playerId": 6,
+        "country": "Польша",
+        "favoritePlatform": "PS5",
+        "registrationDate": "2020-06-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Strategy."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 7,
+      "fullName": "Игрок 7",
+      "username": "player7",
+      "email": "player7@example.com",
+      "profile": {
+        "id": 7,
+        "playerId": 7,
+        "country": "Япония",
+        "favoritePlatform": "PC",
+        "registrationDate": "2021-07-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Simulation."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 8,
+      "fullName": "Игрок 8",
+      "username": "player8",
+      "email": "player8@example.com",
+      "profile": {
+        "id": 8,
+        "playerId": 8,
+        "country": "США",
+        "favoritePlatform": "PS5",
+        "registrationDate": "2022-08-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Indie."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 9,
+      "fullName": "Игрок 9",
+      "username": "player9",
+      "email": "player9@example.com",
+      "profile": {
+        "id": 9,
+        "playerId": 9,
+        "country": "Россия",
+        "favoritePlatform": "PC",
+        "registrationDate": "2023-09-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр RPG."
+      },
+      "deletedAt": null
+    },
+    {
+      "id": 10,
+      "fullName": "Игрок 10",
+      "username": "player10",
+      "email": "player10@example.com",
+      "profile": {
+        "id": 10,
+        "playerId": 10,
+        "country": "Польша",
+        "favoritePlatform": "PS5",
+        "registrationDate": "2024-10-10T00:00:00.000",
+        "bio": "Любит компьютерные игры и жанр Action."
+      },
+      "deletedAt": null
+    }
+  ]
+}

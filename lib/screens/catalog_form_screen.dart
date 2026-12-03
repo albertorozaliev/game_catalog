@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../models/json_helpers.dart';
+import '../models/genre.dart';
 import '../models/player.dart';
+import '../models/publisher.dart';
+import '../network/app_exception.dart';
 import '../repositories/catalog_repository.dart';
 import '../state/catalog_provider.dart';
 import '../state/form_navigation_guard.dart';
@@ -25,6 +28,8 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
   bool _dirty = false;
   bool _saving = false;
   bool _allowPop = false;
+  bool _loading = true;
+  AppException? _loadError;
   int _publisherRevision = 0;
   late final FormNavigationGuard _guard;
   late final Future<bool> Function() _guardCallback;
@@ -32,11 +37,40 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
   @override
   void initState() {
     super.initState();
-    final provider = context.read<CatalogProvider>();
     _guard = context.read<FormNavigationGuard>();
-    _original = widget.id == null
-        ? null
-        : provider.byId(widget.kind, widget.id!);
+    _guardCallback = _confirmExit;
+    _guard.confirmLeave = _guardCallback;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData();
+    });
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final provider = context.read<CatalogProvider>();
+    try {
+      await provider.loadReferences();
+      if (widget.id != null) {
+        _original = await provider.fetchOne(widget.kind, widget.id!);
+      }
+      if (!mounted) return;
+      _prepareValues();
+      setState(() => _loading = false);
+    } on AppException catch (failure) {
+      if (mounted) {
+        setState(() {
+          _loadError = failure;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  void _prepareValues() {
+    _values.clear();
     if (_original != null) _values.addAll(recordJson(_original!));
     if (widget.kind == CatalogKind.players && _values['profile'] is Map) {
       _values.addAll(jsonObject(_values['profile']));
@@ -69,8 +103,6 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
         );
       }
     }
-    _guardCallback = _confirmExit;
-    _guard.confirmLeave = _guardCallback;
   }
 
   @override
@@ -119,6 +151,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     _errors.clear();
     final valid = _formKey.currentState?.validate() ?? false;
     if (widget.kind == CatalogKind.games) {
@@ -136,7 +169,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       return;
     }
     final provider = context.read<CatalogProvider>();
-    final id = widget.id ?? provider.nextId(widget.kind);
+    final id = widget.id ?? 0;
     final json = <String, dynamic>{
       ..._values,
       'id': id,
@@ -148,7 +181,9 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       final developerIds = jsonIds(_values['developerIds']);
       final genreIds = jsonIds(_values['genreIds']);
       json['developerId'] = developerIds.first;
-      json['genre'] = (provider.genres.getById(genreIds.first))?.name ?? '';
+      json['genre'] =
+          (provider.byId(CatalogKind.genres, genreIds.first) as Genre?)?.name ??
+          '';
       json['price'] = _values['price'].toString().replaceAll(',', '.');
       json['rating'] = _values['rating'].toString().replaceAll(',', '.');
       json['sku'] = _values['sku'].toString().trim();
@@ -166,28 +201,58 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
     }
     final record = decodeRecord(widget.kind, json);
     setState(() => _saving = true);
-    final errors = await provider.put(widget.kind, record);
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _errors.addAll(errors);
-    });
-    if (errors.isNotEmpty) {
-      if (errors['_save'] != null) {
+    try {
+      final outcome = await provider.put(
+        widget.kind,
+        record,
+        create: widget.id == null,
+      );
+      if (!mounted) return;
+      if (outcome.errors.isNotEmpty) {
+        setState(() => _errors.addAll(outcome.errors));
+        return;
+      }
+      _dirty = false;
+      _allowPop = true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Запись сохранена на сервере')),
+      );
+      context.go('/${widget.kind.path}/${recordId(outcome.record!)}');
+    } on AppException catch (failure) {
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(errors['_save']!)));
+        ).showSnackBar(SnackBar(content: Text(failure.message)));
       }
-      return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    _dirty = false;
-    _allowPop = true;
-    context.go('/${widget.kind.path}/$id');
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CatalogProvider>();
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_loadError != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.kind.singular)),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_loadError!.message, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _loadData,
+                child: const Text('Повторить'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (widget.id != null && _original == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Запись не найдена')),
@@ -265,7 +330,15 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
                       children: [
                         FilledButton.icon(
                           onPressed: _saving ? null : _save,
-                          icon: const Icon(Icons.save),
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.save),
                           label: Text(_saving ? 'Сохранение...' : 'Сохранить'),
                         ),
                         OutlinedButton(
@@ -327,7 +400,9 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
             _dirty = true;
             _errors.remove(field.key);
             if (widget.kind == CatalogKind.games) {
-              final publisher = provider.publishers.getById(value ?? 0);
+              final publisher =
+                  provider.byId(CatalogKind.publishers, value ?? 0)
+                      as Publisher?;
               _values['developerIds'] = previous
                   .where((id) => publisher?.developerIds.contains(id) ?? false)
                   .toList();

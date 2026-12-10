@@ -3,6 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git curl unzip 
 RUN git clone --depth 1 --branch 3.35.4 https://github.com/flutter/flutter.git /opt/flutter
 ENV PATH="/opt/flutter/bin:${PATH}"
 WORKDIR /app
+ENV TAR_OPTIONS="--no-same-owner"
 COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
 COPY lib ./lib

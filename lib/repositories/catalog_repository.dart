@@ -64,4 +64,3 @@ Object decodeRecord(CatalogKind kind, Map<String, dynamic> json) =>
       CatalogKind.publishers => Publisher.fromJson(json),
       CatalogKind.players => Player.fromJson(json),
     };
-

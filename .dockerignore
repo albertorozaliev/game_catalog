@@ -1,0 +1,9 @@
+**
+!pubspec.yaml
+!pubspec.lock
+!lib/**
+!web/**
+!server/package.json
+!server/src/**
+!server/seed.json
+!tool/optimize_web.cjs

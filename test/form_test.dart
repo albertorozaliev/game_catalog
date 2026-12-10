@@ -7,6 +7,7 @@ import 'package:game_catalog/main.dart';
 import 'package:game_catalog/network/api_client.dart';
 import 'package:game_catalog/state/catalog_provider.dart';
 import 'package:game_catalog/state/form_navigation_guard.dart';
+import 'package:game_catalog/state/auth_controller.dart';
 import 'helpers/fake_adapter.dart';
 
 Future<void> mount(
@@ -20,10 +21,12 @@ Future<void> mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
     ..httpClientAdapter = adapter;
+  authController.useTestSession();
   appRouter.go(route);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider<AuthController>.value(value: authController),
         ChangeNotifierProvider(
           create: (_) => CatalogProvider(
             client: ApiClient(
@@ -68,10 +71,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
       ..httpClientAdapter = adapter;
+    authController.useTestSession();
     appRouter.go('/games');
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider<AuthController>.value(value: authController),
           ChangeNotifierProvider(
             create: (_) => CatalogProvider(
               client: ApiClient(

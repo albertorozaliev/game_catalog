@@ -1,0 +1,69 @@
+{
+  "browser": "158.0.8127.108",
+  "method": "5 fresh contexts, HTTP local server, cache disabled, 10 Mbit/s, 40 ms latency, 1280x900, navigation to flutter-first-frame. Gzip is an offline size estimate; server sends uncompressed files.",
+  "results": [
+    {
+      "variant": "baseline",
+      "bytes": 31597757,
+      "gzipBytes": 10607991,
+      "files": 33,
+      "firstFrameMs": [
+        7412.424999999814,
+        8750.589999999851,
+        7396.970000000205,
+        7403.404999999795,
+        7409.714999999851
+      ],
+      "medianFirstFrameMs": 7409.714999999851,
+      "transferredBytes": [
+        8664428,
+        8664428,
+        8664428,
+        8664428,
+        8664428
+      ]
+    },
+    {
+      "variant": "js-release",
+      "bytes": 26029701,
+      "gzipBytes": 9784473,
+      "files": 28,
+      "firstFrameMs": [
+        7444.745000000112,
+        7469.035000000149,
+        8911.05000000028,
+        7444.3650000002235,
+        7435.089999999851
+      ],
+      "medianFirstFrameMs": 7444.745000000112,
+      "transferredBytes": [
+        8694187,
+        8694187,
+        8694187,
+        8694187,
+        8694187
+      ]
+    },
+    {
+      "variant": "wasm",
+      "bytes": 28663643,
+      "gzipBytes": 10774715,
+      "files": 30,
+      "firstFrameMs": [
+        5725.595000000205,
+        5641.845000000205,
+        8887.935000000056,
+        5646.355000000447,
+        5668.435000000056
+      ],
+      "medianFirstFrameMs": 5668.435000000056,
+      "transferredBytes": [
+        6224892,
+        6224892,
+        6224892,
+        6224892,
+        6224892
+      ]
+    }
+  ]
+}

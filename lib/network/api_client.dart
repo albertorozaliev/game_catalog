@@ -4,24 +4,35 @@ import 'app_exception.dart';
 import 'request_handle.dart';
 
 class ApiClient {
+  static bool _publicAuthPath(String path) =>
+      path == '/api/auth/login' ||
+      path == '/api/auth/register' ||
+      path == '/api/auth/refresh' ||
+      path == '/api/auth/logout';
   static const configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static String resolveBaseUrl(String value) =>
+      (value == 'same-origin' ? Uri.base.origin : value).replaceAll(
+        RegExp(r'/$'),
+        '',
+      );
   final Dio dio;
   final String baseUrl;
   final Future<void> Function(Duration) wait;
+  String? Function()? accessToken;
+  Future<String?> Function()? refreshAccessToken;
+  void Function()? onSessionExpired;
+  Future<String?>? _refreshing;
   ApiClient({
     Dio? client,
     String? baseUrl,
     Future<void> Function(Duration)? wait,
-  }) : baseUrl = (baseUrl ?? configuredBaseUrl).replaceAll(RegExp(r'/$'), ''),
+  }) : baseUrl = resolveBaseUrl(baseUrl ?? configuredBaseUrl),
        wait = wait ?? Future<void>.delayed,
        dio =
            client ??
            Dio(
              BaseOptions(
-               baseUrl: (baseUrl ?? configuredBaseUrl).replaceAll(
-                 RegExp(r'/$'),
-                 '',
-               ),
+               baseUrl: resolveBaseUrl(baseUrl ?? configuredBaseUrl),
                connectTimeout: const Duration(seconds: 5),
                receiveTimeout: const Duration(seconds: 8),
                sendTimeout: const Duration(seconds: 8),
@@ -34,6 +45,11 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
+          if (options.extra['_authRetry'] != true &&
+              !_publicAuthPath(options.path) &&
+              accessToken?.call() != null) {
+            options.headers['Authorization'] = 'Bearer ${accessToken!()}';
+          }
           options.extra['_startedAt'] = DateTime.now().millisecondsSinceEpoch;
           if (kDebugMode) {
             final safe = <String, String>{};
@@ -63,6 +79,41 @@ class ApiClient {
         },
         onError: (error, handler) async {
           final request = error.requestOptions;
+          if (error.response?.statusCode == 401 &&
+              !_publicAuthPath(request.path) &&
+              request.extra['_authRetry'] != true) {
+            try {
+              final future = _refreshing ??= refreshAccessToken?.call();
+              final fresh = await future;
+              _refreshing = null;
+              if (fresh != null) {
+                final retry = request.copyWith(
+                  headers: {
+                    ...request.headers,
+                    'Authorization': 'Bearer $fresh',
+                  },
+                  extra: {...request.extra, '_authRetry': true},
+                );
+                handler.resolve(await dio.fetch<dynamic>(retry));
+                return;
+              }
+            } on NetworkException catch (failure) {
+              _refreshing = null;
+              handler.next(error.copyWith(error: failure));
+              return;
+            } catch (_) {
+              _refreshing = null;
+            }
+            onSessionExpired?.call();
+            handler.next(error.copyWith(error: const UnauthorizedException()));
+            return;
+          }
+          if (error.response?.statusCode == 401 &&
+              request.extra['_authRetry'] == true) {
+            onSessionExpired?.call();
+            handler.next(error.copyWith(error: const UnauthorizedException()));
+            return;
+          }
           final attempt = request.extra['_retry'] as int? ?? 0;
           final cancelled =
               error.type == DioExceptionType.cancel ||
@@ -151,6 +202,8 @@ class ApiClient {
     if (status == 404) {
       return NotFoundException(message.isEmpty ? 'Запись не найдена' : message);
     }
+    if (status == 401) return const UnauthorizedException();
+    if (status == 403) return const ForbiddenException();
     if (status != null && status >= 500) {
       return ServerException(
         message.isEmpty ? 'Ошибка сервера' : message,
@@ -165,7 +218,7 @@ class ApiClient {
       DioExceptionType.unknown,
     ].contains(error.type)) {
       return const NetworkException(
-        'Не удалось подключиться к серверу. Проверьте соединение и CORS.',
+        'Нет связи с сервером. Проверьте подключение и нажмите «Повторить».',
       );
     }
     return ServerException(
@@ -183,7 +236,7 @@ class ApiClient {
   }) async {
     if (baseUrl.isEmpty) {
       throw const ConfigurationException(
-        'Адрес API не задан. Запустите Flutter с --dart-define=API_BASE_URL=http://localhost:4000',
+        'Сервер приложения не настроен. Обратитесь к администратору.',
       );
     }
     try {

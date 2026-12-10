@@ -10,6 +10,7 @@ import '../network/app_exception.dart';
 import '../network/request_handle.dart';
 import '../repositories/catalog_repository.dart';
 import '../state/catalog_provider.dart';
+import '../state/auth_controller.dart';
 import '../widgets/catalog_dialogs.dart';
 
 class CatalogDetailScreen extends StatefulWidget {
@@ -158,25 +159,29 @@ class _CatalogDetailScreenState extends State<CatalogDetailScreen> {
         actions: record == null
             ? []
             : [
-                IconButton(
-                  tooltip: 'Изменить',
-                  icon: const Icon(Icons.edit),
-                  onPressed: mutating
-                      ? null
-                      : () => context.go(
-                          '/${widget.kind.path}/${widget.id}/edit',
-                        ),
-                ),
-                IconButton(
-                  tooltip: 'Удалить',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: mutating
-                      ? null
-                      : () => _mutate(
-                          () => provider.delete(widget.kind, widget.id),
-                          leave: true,
-                        ),
-                ),
+                if (context.watch<AuthController>().permits(
+                  Ability.editCatalog,
+                ))
+                  IconButton(
+                    tooltip: 'Изменить',
+                    icon: const Icon(Icons.edit),
+                    onPressed: mutating
+                        ? null
+                        : () => context.go(
+                            '/${widget.kind.path}/${widget.id}/edit',
+                          ),
+                  ),
+                if (context.watch<AuthController>().permits(Ability.softDelete))
+                  IconButton(
+                    tooltip: 'Удалить',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: mutating
+                        ? null
+                        : () => _mutate(
+                            () => provider.delete(widget.kind, widget.id),
+                            leave: true,
+                          ),
+                  ),
               ],
       ),
       body: loading
@@ -234,7 +239,11 @@ class _CatalogDetailScreenState extends State<CatalogDetailScreen> {
                         ),
                       ),
                     ),
-                    if (record is Game && recordDeletedAt(record!) == null) ...[
+                    if (record is Game &&
+                        recordDeletedAt(record!) == null &&
+                        context.watch<AuthController>().permits(
+                          Ability.claimGame,
+                        )) ...[
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         onPressed: mutating
@@ -254,7 +263,10 @@ class _CatalogDetailScreenState extends State<CatalogDetailScreen> {
                         label: const Text('Получить экземпляр'),
                       ),
                     ],
-                    if (recordDeletedAt(record!) != null) ...[
+                    if (recordDeletedAt(record!) != null &&
+                        context.watch<AuthController>().permits(
+                          Ability.restore,
+                        )) ...[
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         onPressed: mutating
@@ -265,27 +277,30 @@ class _CatalogDetailScreenState extends State<CatalogDetailScreen> {
                         icon: const Icon(Icons.restore),
                         label: const Text('Восстановить'),
                       ),
-                      OutlinedButton(
-                        onPressed: mutating
-                            ? null
-                            : () async {
-                                if (!await confirmPermanentDelete(
-                                  context,
-                                  recordTitle(record!),
-                                )) {
-                                  return;
-                                }
-                                await _mutate(
-                                  () => provider.delete(
-                                    widget.kind,
-                                    widget.id,
-                                    permanent: true,
-                                  ),
-                                  leave: true,
-                                );
-                              },
-                        child: const Text('Удалить навсегда'),
-                      ),
+                      if (context.watch<AuthController>().permits(
+                        Ability.permanentDelete,
+                      ))
+                        OutlinedButton(
+                          onPressed: mutating
+                              ? null
+                              : () async {
+                                  if (!await confirmPermanentDelete(
+                                    context,
+                                    recordTitle(record!),
+                                  )) {
+                                    return;
+                                  }
+                                  await _mutate(
+                                    () => provider.delete(
+                                      widget.kind,
+                                      widget.id,
+                                      permanent: true,
+                                    ),
+                                    leave: true,
+                                  );
+                                },
+                          child: const Text('Удалить навсегда'),
+                        ),
                     ],
                   ],
                 ),

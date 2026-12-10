@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: game-catalog
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_BASE_PATH
+        value: /game_catalog/

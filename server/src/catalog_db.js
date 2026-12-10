@@ -40,6 +40,9 @@ class CatalogDatabase {
   countAll() {
     return this.db.prepare('SELECT COUNT(*) AS count FROM records').get().count;
   }
+  countKind(kind) {
+    return this.db.prepare('SELECT COUNT(*) AS count FROM records WHERE kind=? AND deleted_at IS NULL').get(kind).count;
+  }
   seed() {
     const file = path.join(__dirname, '..', 'seed.json');
     const source = JSON.parse(fs.readFileSync(file, 'utf8'));

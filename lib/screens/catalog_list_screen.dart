@@ -13,6 +13,7 @@ import '../network/app_exception.dart';
 import '../network/request_handle.dart';
 import '../repositories/catalog_repository.dart';
 import '../state/catalog_provider.dart';
+import '../state/auth_controller.dart';
 import '../widgets/catalog_dialogs.dart';
 import '../widgets/entity_table.dart';
 import '../widgets/pagination.dart';
@@ -282,32 +283,37 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final mobile = constraints.maxWidth < 740;
+          final mobile = MediaQuery.sizeOf(context).width < 1200;
+          final columns = constraints.maxWidth >= 600 ? 2 : 1;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Row(
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      widget.kind == CatalogKind.games
-                          ? 'Каталог игр'
-                          : widget.kind.label,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                  Text(
+                    widget.kind == CatalogKind.games
+                        ? 'Каталог игр'
+                        : widget.kind.label,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   IconButton(
                     tooltip: 'Обновить',
                     onPressed: _load,
                     icon: const Icon(Icons.refresh),
                   ),
-                  FilledButton.icon(
-                    onPressed: mutating
-                        ? null
-                        : () => context.go('/${widget.kind.path}/new'),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Добавить'),
-                  ),
+                  if (context.watch<AuthController>().permits(
+                    Ability.editCatalog,
+                  ))
+                    FilledButton.icon(
+                      onPressed: mutating
+                          ? null
+                          : () => context.go('/${widget.kind.path}/new'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Добавить'),
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -322,20 +328,29 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                 onChanged: _onSearch,
               ),
               const SizedBox(height: 12),
-              _filters(provider),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Показывать удалённые записи'),
-                value: showDeleted,
-                onChanged: (value) {
-                  setState(() {
-                    showDeleted = value;
-                    pageIndex = 0;
-                    selectedIds.clear();
-                  });
-                  _load();
-                },
-              ),
+              if (mobile)
+                ExpansionTile(
+                  title: const Text('Фильтры'),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 12),
+                  children: [_filters(provider)],
+                )
+              else
+                _filters(provider),
+              if (context.watch<AuthController>().permits(Ability.restore))
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Показывать удалённые записи'),
+                  value: showDeleted,
+                  onChanged: (value) {
+                    setState(() {
+                      showDeleted = value;
+                      pageIndex = 0;
+                      selectedIds.clear();
+                    });
+                    _load();
+                  },
+                ),
               if (kDebugMode) _debugControls(provider),
               if (!loading && error == null)
                 Wrap(
@@ -344,20 +359,25 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text('Выбрано: ${selectedIds.length}'),
-                    FilledButton.icon(
-                      onPressed: mutating || selectedIds.isEmpty
-                          ? null
-                          : () => _delete(
-                              selectedIds.toList(),
-                              permanent: showDeleted,
-                            ),
-                      icon: const Icon(Icons.delete),
-                      label: Text(
-                        showDeleted
-                            ? 'Удалить выбранные навсегда'
-                            : 'Удалить выбранные',
+                    if (context.watch<AuthController>().permits(
+                      showDeleted
+                          ? Ability.permanentDelete
+                          : Ability.softDelete,
+                    ))
+                      FilledButton.icon(
+                        onPressed: mutating || selectedIds.isEmpty
+                            ? null
+                            : () => _delete(
+                                selectedIds.toList(),
+                                permanent: showDeleted,
+                              ),
+                        icon: const Icon(Icons.delete),
+                        label: Text(
+                          showDeleted
+                              ? 'Удалить выбранные навсегда'
+                              : 'Удалить выбранные',
+                        ),
                       ),
-                    ),
                     Text('Всего: ${page?.totalElements ?? 0}'),
                     if (mobile)
                       DropdownButton<String>(
@@ -377,6 +397,9 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                       ),
                     if (mobile)
                       IconButton(
+                        tooltip: ascending
+                            ? 'Сортировать по убыванию'
+                            : 'Сортировать по возрастанию',
                         onPressed: () => _sort(sortField),
                         icon: Icon(
                           ascending ? Icons.arrow_upward : Icons.arrow_downward,
@@ -414,29 +437,66 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                   child: Center(child: Text('${widget.kind.label} не найдены')),
                 )
               else if (mobile)
-                for (final record in records)
-                  Card(
-                    child: ListTile(
-                      leading: Checkbox(
-                        value: selectedIds.contains(recordId(record)),
-                        onChanged: mutating
-                            ? null
-                            : (value) => setState(() {
-                                if (value == true) {
-                                  selectedIds.add(recordId(record));
-                                } else {
-                                  selectedIds.remove(recordId(record));
-                                }
-                              }),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final record in records)
+                      SizedBox(
+                        width:
+                            (constraints.maxWidth - 32 - (columns - 1) * 12) /
+                            columns,
+                        child: Card(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ListTile(
+                                leading:
+                                    context.watch<AuthController>().permits(
+                                      showDeleted
+                                          ? Ability.permanentDelete
+                                          : Ability.softDelete,
+                                    )
+                                    ? Checkbox(
+                                        value: selectedIds.contains(
+                                          recordId(record),
+                                        ),
+                                        onChanged: mutating
+                                            ? null
+                                            : (value) => setState(() {
+                                                if (value == true) {
+                                                  selectedIds.add(
+                                                    recordId(record),
+                                                  );
+                                                } else {
+                                                  selectedIds.remove(
+                                                    recordId(record),
+                                                  );
+                                                }
+                                              }),
+                                      )
+                                    : null,
+                                title: Text(recordTitle(record)),
+                                subtitle: Text(_subtitle(record)),
+                                onTap: () => context.go(
+                                  '/${widget.kind.path}/${recordId(record)}',
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _actions(record, provider),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      title: Text(recordTitle(record)),
-                      subtitle: Text(_subtitle(record)),
-                      onTap: () => context.go(
-                        '/${widget.kind.path}/${recordId(record)}',
-                      ),
-                      trailing: _actions(record, provider),
-                    ),
-                  )
+                  ],
+                )
               else
                 EntityTable<Object>(
                   items: records,
@@ -485,7 +545,8 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
 
   Widget _actions(Object record, CatalogProvider provider) => Wrap(
     children: [
-      if (showDeleted)
+      if (showDeleted &&
+          context.read<AuthController>().permits(Ability.restore))
         IconButton(
           tooltip: 'Восстановить',
           icon: const Icon(Icons.restore),
@@ -495,7 +556,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                   await provider.restore(widget.kind, recordId(record));
                 }),
         )
-      else
+      else if (context.read<AuthController>().permits(Ability.editCatalog))
         IconButton(
           tooltip: 'Изменить',
           icon: const Icon(Icons.edit),
@@ -504,13 +565,16 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
               : () =>
                     context.go('/${widget.kind.path}/${recordId(record)}/edit'),
         ),
-      IconButton(
-        tooltip: showDeleted ? 'Удалить навсегда' : 'Удалить',
-        icon: Icon(showDeleted ? Icons.delete_forever : Icons.delete_outline),
-        onPressed: mutating
-            ? null
-            : () => _delete([recordId(record)], permanent: showDeleted),
-      ),
+      if (context.read<AuthController>().permits(
+        showDeleted ? Ability.permanentDelete : Ability.softDelete,
+      ))
+        IconButton(
+          tooltip: showDeleted ? 'Удалить навсегда' : 'Удалить',
+          icon: Icon(showDeleted ? Icons.delete_forever : Icons.delete_outline),
+          onPressed: mutating
+              ? null
+              : () => _delete([recordId(record)], permanent: showDeleted),
+        ),
       if (mutating)
         const SizedBox(
           width: 18,
@@ -629,6 +693,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
             width: 175,
             child: DropdownButtonFormField<String>(
               key: ValueKey('hasGames-$filterRevision'),
+              isExpanded: true,
               initialValue: filters['hasGames']?.isNotEmpty == true
                   ? filters['hasGames']
                   : null,

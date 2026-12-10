@@ -44,6 +44,64 @@ Map<String, dynamic> gameJson([int id = 1]) => {
 };
 
 void main() {
+  test('сетевая ошибка refresh не завершает действующую сессию', () async {
+    final fake = setup((_, _) async => jsonResponse({}, 401));
+    var exits = 0;
+    fake.client.refreshAccessToken = () async =>
+        throw const NetworkException('Нет связи');
+    fake.client.onSessionExpired = () => exits++;
+    await expectLater(
+      fake.client.request('GET', '/api/games'),
+      throwsA(isA<NetworkException>()),
+    );
+    expect(exits, 0);
+  });
+  test('401 вызывает одно обновление и повтор с новым Authorization', () async {
+    var calls = 0;
+    var refreshes = 0;
+    final fake = setup((options, _) async {
+      calls++;
+      if (options.headers['Authorization'] == 'Bearer fresh') {
+        return jsonResponse({
+          'items': [],
+          'page': 0,
+          'pageSize': 10,
+          'totalItems': 0,
+        });
+      }
+      return jsonResponse({'message': 'Истёк токен'}, 401);
+    });
+    fake.client.accessToken = () => 'expired';
+    fake.client.refreshAccessToken = () async {
+      refreshes++;
+      return 'fresh';
+    };
+    await ApiCatalogRepository(fake.client, CatalogKind.games).list({});
+    expect(calls, 2);
+    expect(refreshes, 1);
+  });
+  test('неудачное обновление завершает сессию без цикла', () async {
+    var calls = 0;
+    var refreshes = 0;
+    var exits = 0;
+    final fake = setup((options, _) async {
+      calls++;
+      return jsonResponse({'message': 'Истёк токен'}, 401);
+    });
+    fake.client.accessToken = () => 'expired';
+    fake.client.refreshAccessToken = () async {
+      refreshes++;
+      return null;
+    };
+    fake.client.onSessionExpired = () => exits++;
+    await expectLater(
+      ApiCatalogRepository(fake.client, CatalogKind.games).list({}),
+      throwsA(isA<UnauthorizedException>()),
+    );
+    expect(calls, 1);
+    expect(refreshes, 1);
+    expect(exits, 1);
+  });
   test('список и серверная пагинация десериализуются', () async {
     final fake = setup(
       (options, _) async => jsonResponse({

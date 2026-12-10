@@ -18,6 +18,14 @@ class ServerException extends AppException {
   const ServerException(super.message, [this.statusCode]);
 }
 
+class UnauthorizedException extends AppException {
+  const UnauthorizedException() : super('Сессия истекла. Войдите снова.');
+}
+
+class ForbiddenException extends AppException {
+  const ForbiddenException() : super('Доступ запрещён: недостаточно прав.');
+}
+
 class ValidationException extends AppException {
   final Map<String, List<String>> errors;
   const ValidationException(super.message, this.errors);

@@ -12,9 +12,16 @@ const database = new CatalogDatabase(databaseFile);
 const { server } = createServer({ database, allowedOrigins: ['http://localhost:7357'] });
 server.listen(0, '127.0.0.1');
 const base = () => `http://127.0.0.1:${server.address().port}/api`;
+let adminToken;
 async function call(pathname, method = 'GET', body, headers = {}) {
+  if (!adminToken && method !== 'OPTIONS') {
+    const login = await fetch(base() + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@example.com', password: 'Admin123!' }) });
+    adminToken = (await login.json()).accessToken;
+  }
   const response = await fetch(base() + pathname, { method, headers: {
-    ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers,
+    ...(body ? { 'Content-Type': 'application/json' } : {}),
+    ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}), ...headers,
   }, body: body ? JSON.stringify(body) : undefined });
   return { status: response.status, headers: response.headers,
     data: response.status === 204 ? null : await response.json() };

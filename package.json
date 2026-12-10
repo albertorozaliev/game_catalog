@@ -1,0 +1,11 @@
+{
+  "name": "game-catalog-verification",
+  "private": true,
+  "scripts": {
+    "test:web": "node tool/browser_check.cjs",
+    "measure": "node tool/measure_builds.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}

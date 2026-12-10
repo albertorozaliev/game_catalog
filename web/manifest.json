@@ -1,12 +1,11 @@
 {
-    "name": "game_catalog",
-    "short_name": "game_catalog",
+    "name": "Каталог компьютерных игр",
+    "short_name": "Каталог игр",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#fffbff",
+    "theme_color": "#6750a4",
+    "description": "Каталог игр, студий, жанров и издателей",
     "prefer_related_applications": false,
     "icons": [
         {

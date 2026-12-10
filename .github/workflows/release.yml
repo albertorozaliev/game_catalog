@@ -1,0 +1,65 @@
+name: Test, build and deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.4'
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - run: npm test --prefix server
+      - name: Build JavaScript release
+        run: flutter build web --release --no-web-resources-cdn --pwa-strategy=none --base-href=/game_catalog/ --dart-define=API_BASE_URL=same-origin --output=build/js-release
+      - run: node tool/optimize_web.cjs build/js-release
+      - name: Build Wasm release
+        run: flutter build web --release --wasm --no-web-resources-cdn --pwa-strategy=none --base-href=/game_catalog/ --dart-define=API_BASE_URL=same-origin --output=build/wasm
+      - run: node tool/optimize_web.cjs build/wasm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:web
+        env:
+          BROWSER_CHANNEL: chromium
+          WEB_BUILD: build/js-release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-and-evidence
+          path: |
+            build/js-release
+            build/wasm
+            coverage/lcov.info
+            docs/screenshots
+            docs/browser-results.json
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Render deploy hook (optional; Blueprint also deploys after checks pass)
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$DEPLOY_HOOK" ]; then
+            curl --fail --silent --show-error --request POST "$DEPLOY_HOOK"
+          else
+            echo 'Render Blueprint must be connected with autoDeployTrigger: checksPass.'
+          fi

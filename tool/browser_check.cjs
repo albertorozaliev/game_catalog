@@ -20,7 +20,7 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
-  const errors = [], warnings = [], checked = [];
+  const errors = [], warnings = [], checked = [], pdfExports = [];
   let outage = false;
   page.on('pageerror', error => {
     console.log(`PAGE ERROR ${page.url()} ${error.stack || error}`);
@@ -88,6 +88,18 @@ async function main() {
         .flatMap(kind => [`/${kind}`, `/${kind}/1`, `/${kind}/new`, `/${kind}/1/edit`])];
     for (const route of routes) {
       await screen(route);
+      if (route === '/admin' || route === '/stats') {
+        const downloadPromise = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Экспорт в PDF', exact: true }).click();
+        const download = await downloadPromise;
+        fs.mkdirSync('build/pdf-downloads', { recursive: true });
+        const filename = download.suggestedFilename();
+        assert.match(filename, /\.pdf$/);
+        const target = path.join('build/pdf-downloads', filename);
+        await download.saveAs(target);
+        assert.equal(fs.readFileSync(target).subarray(0, 5).toString(), '%PDF-');
+        pdfExports.push({ route, filename, bytes: fs.statSync(target).size });
+      }
       console.log('Checked ' + route);
     }
     // Direct URL + refresh in a subdirectory must preserve the screen.
@@ -144,7 +156,7 @@ async function main() {
     assert.deepEqual(warnings, [], 'Browser warnings');
     fs.writeFileSync(process.env.BROWSER_RESULTS || 'docs/browser-results.json', JSON.stringify({
       build: process.env.WEB_BUILD || 'build/js-release', checked, browser: await browser.version(), consoleErrors: errors,
-      consoleWarnings: warnings, deepLinkReload: true, networkRecovery: true, keyboardLogin: true,
+      consoleWarnings: warnings, deepLinkReload: true, networkRecovery: true, keyboardLogin: true, pdfExports,
     }, null, 2));
     console.log(`PASS: ${checked.length} screen/viewport checks; reload, recovery and keyboard login.`);
   } catch (error) {

@@ -191,6 +191,29 @@ class CatalogShell extends StatelessWidget {
         final compact = constraints.maxWidth < 760;
         final content = Column(
           children: [
+            if (compact && auth.role == UserRole.admin)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => context.go('/admin'),
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        label: const Text('Роли'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => context.go('/stats'),
+                        icon: const Icon(Icons.bar_chart),
+                        label: const Text('Статистика'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (notice != null)
               MaterialBanner(
                 content: Text(notice),

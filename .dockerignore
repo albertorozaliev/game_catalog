@@ -3,6 +3,7 @@
 !pubspec.lock
 !lib/**
 !web/**
+!assets/**
 !server/package.json
 !server/src/**
 !server/seed.json

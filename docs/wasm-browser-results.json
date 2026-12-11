@@ -1,0 +1,563 @@
+{
+  "build": "build/wasm",
+  "checked": [
+    {
+      "route": "/register",
+      "role": "guest",
+      "width": 360
+    },
+    {
+      "route": "/register",
+      "role": "guest",
+      "width": 768
+    },
+    {
+      "route": "/register",
+      "role": "guest",
+      "width": 1280
+    },
+    {
+      "route": "/register",
+      "role": "guest",
+      "width": 1920
+    },
+    {
+      "route": "/login",
+      "role": "guest",
+      "width": 360
+    },
+    {
+      "route": "/login",
+      "role": "guest",
+      "width": 768
+    },
+    {
+      "route": "/login",
+      "role": "guest",
+      "width": 1280
+    },
+    {
+      "route": "/login",
+      "role": "guest",
+      "width": 1920
+    },
+    {
+      "route": "/admin",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/admin",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/admin",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/admin",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/stats",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/stats",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/stats",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/stats",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/denied",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/denied",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/denied",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/denied",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/games",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/games",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/games",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/games",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/games/1",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/games/1",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/games/1",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/games/1",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/games/new",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/games/new",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/games/new",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/games/new",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/games/1/edit",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/games/1/edit",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/games/1/edit",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/games/1/edit",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/developers",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/developers",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/developers",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/developers",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/developers/1",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/developers/1",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/developers/1",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/developers/1",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/developers/new",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/developers/new",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/developers/new",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/developers/new",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/developers/1/edit",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/developers/1/edit",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/developers/1/edit",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/developers/1/edit",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/genres",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/genres",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/genres",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/genres",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/genres/1",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/genres/1",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/genres/1",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/genres/1",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/genres/new",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/genres/new",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/genres/new",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/genres/new",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/genres/1/edit",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/genres/1/edit",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/genres/1/edit",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/genres/1/edit",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/publishers",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/publishers",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/publishers",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/publishers",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/publishers/1",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/publishers/1",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/publishers/1",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/publishers/1",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/publishers/new",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/publishers/new",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/publishers/new",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/publishers/new",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/publishers/1/edit",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/publishers/1/edit",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/publishers/1/edit",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/publishers/1/edit",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/players",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/players",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/players",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/players",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/players/1",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/players/1",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/players/1",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/players/1",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/players/new",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/players/new",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/players/new",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/players/new",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/players/1/edit",
+      "role": "admin",
+      "width": 360
+    },
+    {
+      "route": "/players/1/edit",
+      "role": "admin",
+      "width": 768
+    },
+    {
+      "route": "/players/1/edit",
+      "role": "admin",
+      "width": 1280
+    },
+    {
+      "route": "/players/1/edit",
+      "role": "admin",
+      "width": 1920
+    },
+    {
+      "route": "/work",
+      "role": "worker",
+      "width": 360
+    },
+    {
+      "route": "/work",
+      "role": "worker",
+      "width": 768
+    },
+    {
+      "route": "/work",
+      "role": "worker",
+      "width": 1280
+    },
+    {
+      "route": "/work",
+      "role": "worker",
+      "width": 1920
+    },
+    {
+      "route": "/games",
+      "role": "user",
+      "width": 360
+    },
+    {
+      "route": "/games",
+      "role": "user",
+      "width": 768
+    },
+    {
+      "route": "/games",
+      "role": "user",
+      "width": 1280
+    },
+    {
+      "route": "/games",
+      "role": "user",
+      "width": 1920
+    }
+  ],
+  "browser": "158.0.8127.108",
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "deepLinkReload": true,
+  "networkRecovery": true,
+  "keyboardLogin": true,
+  "pdfExports": [
+    {
+      "route": "/admin",
+      "filename": "users-and-roles-2026-12-10.pdf",
+      "bytes": 13103
+    },
+    {
+      "route": "/stats",
+      "filename": "statistics-2026-12-10.pdf",
+      "bytes": 11533
+    }
+  ]
+}

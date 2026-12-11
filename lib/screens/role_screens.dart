@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../network/api_client.dart';
 import '../network/app_exception.dart';
+import '../export/admin_report.dart';
+import '../export/admin_pdf.dart' deferred as pdf_export;
 
 class DeniedScreen extends StatelessWidget {
   const DeniedScreen({super.key});
@@ -50,7 +52,8 @@ class WorkerScreen extends StatelessWidget {
 
 class AdminScreen extends StatefulWidget {
   final bool stats;
-  const AdminScreen({super.key, this.stats = false});
+  final Future<void> Function(AdminReport)? exportReport;
+  const AdminScreen({super.key, this.stats = false, this.exportReport});
   @override
   State<AdminScreen> createState() => _AdminScreenState();
 }
@@ -59,6 +62,8 @@ class _AdminScreenState extends State<AdminScreen> {
   Object? data;
   String? error;
   bool loading = true;
+  bool exporting = false;
+  bool changingRole = false;
   @override
   void initState() {
     super.initState();
@@ -93,6 +98,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> changeRole(Map user, String role) async {
+    if (changingRole) return;
+    setState(() => changingRole = true);
     try {
       await context.read<ApiClient>().request(
         'PATCH',
@@ -106,6 +113,38 @@ class _AdminScreenState extends State<AdminScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text(failure.message)));
       }
+    } finally {
+      if (mounted) setState(() => changingRole = false);
+    }
+  }
+
+  Future<void> exportPdf() async {
+    if (loading || data == null || error != null || exporting || changingRole) {
+      return;
+    }
+    final report = widget.stats
+        ? AdminReport.statistics(data as Map)
+        : AdminReport.roles(data as List);
+    setState(() => exporting = true);
+    try {
+      if (widget.exportReport case final exporter?) {
+        await exporter(report);
+      } else {
+        await pdf_export.loadLibrary();
+        await pdf_export.exportAdminReport(report);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Не удалось создать PDF. Проверьте соединение и повторите экспорт.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
     }
   }
 
@@ -113,6 +152,32 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(widget.stats ? 'Статистика' : 'Пользователи и роли'),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: FilledButton.icon(
+              key: const ValueKey('export-pdf'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(double.infinity, 44),
+              ),
+              onPressed: loading || error != null || exporting || changingRole
+                  ? null
+                  : exportPdf,
+              icon: exporting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(exporting ? 'Создаём PDF…' : 'Экспорт в PDF'),
+            ),
+          ),
+        ),
+      ),
     ),
     body: loading
         ? const Center(child: CircularProgressIndicator())
@@ -138,7 +203,11 @@ class _AdminScreenState extends State<AdminScreen> {
         ? ListView(
             children: [
               for (final entry in (data as Map).entries)
-                ListTile(title: Text('${entry.key}: ${entry.value}')),
+                ListTile(
+                  title: Text(
+                    '${statisticLabels[entry.key] ?? entry.key}: ${reportValue(entry.value)}',
+                  ),
+                ),
             ],
           )
         : ListView(
@@ -168,9 +237,13 @@ class _AdminScreenState extends State<AdminScreen> {
                               child: Text('Администратор'),
                             ),
                           ],
-                          onChanged: (role) {
-                            if (role != null) changeRole(user as Map, role);
-                          },
+                          onChanged: changingRole
+                              ? null
+                              : (role) {
+                                  if (role != null) {
+                                    changeRole(user as Map, role);
+                                  }
+                                },
                         ),
                       ],
                     ),

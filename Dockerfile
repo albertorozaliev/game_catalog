@@ -8,6 +8,7 @@ COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
 COPY lib ./lib
 COPY web ./web
+COPY assets ./assets
 COPY tool/optimize_web.cjs ./tool/optimize_web.cjs
 ARG API_BASE_URL=same-origin
 ARG BASE_HREF=/game_catalog/

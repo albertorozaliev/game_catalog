@@ -1,4 +1,5 @@
 {
+  "build": "build/js-release",
   "checked": [
     {
       "route": "/register",
@@ -546,5 +547,17 @@
   "consoleWarnings": [],
   "deepLinkReload": true,
   "networkRecovery": true,
-  "keyboardLogin": true
+  "keyboardLogin": true,
+  "pdfExports": [
+    {
+      "route": "/admin",
+      "filename": "users-and-roles-2026-12-10.pdf",
+      "bytes": 13280
+    },
+    {
+      "route": "/stats",
+      "filename": "statistics-2026-12-10.pdf",
+      "bytes": 11712
+    }
+  ]
 }

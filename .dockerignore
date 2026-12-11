@@ -4,7 +4,5 @@
 !lib/**
 !web/**
 !assets/**
-!server/package.json
-!server/src/**
-!server/seed.json
+!pocketbase/pb_migrations/**
 !tool/optimize_web.cjs

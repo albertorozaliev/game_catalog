@@ -17,7 +17,7 @@ class DevelopersScreen extends StatefulWidget {
 }
 
 class _DevelopersScreenState extends State<DevelopersScreen> {
-  final Set<int> _selectedIds = {};
+  final Set<String> _selectedIds = {};
 
   Future<String?> _askDelete(int count) {
     return showDialog<String>(

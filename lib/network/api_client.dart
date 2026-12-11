@@ -5,10 +5,7 @@ import 'request_handle.dart';
 
 class ApiClient {
   static bool _publicAuthPath(String path) =>
-      path == '/api/auth/login' ||
-      path == '/api/auth/register' ||
-      path == '/api/auth/refresh' ||
-      path == '/api/auth/logout';
+      path.endsWith('/auth-with-password') || path.endsWith('/auth-refresh');
   static const configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
   static String resolveBaseUrl(String value) =>
       (value == 'same-origin' ? Uri.base.origin : value).replaceAll(
@@ -19,6 +16,7 @@ class ApiClient {
   final String baseUrl;
   final Future<void> Function(Duration) wait;
   String? Function()? accessToken;
+  String? Function()? currentUserId;
   Future<String?> Function()? refreshAccessToken;
   void Function()? onSessionExpired;
   Future<String?>? _refreshing;
@@ -46,7 +44,7 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           if (options.extra['_authRetry'] != true &&
-              !_publicAuthPath(options.path) &&
+              !options.path.endsWith('/auth-with-password') &&
               accessToken?.call() != null) {
             options.headers['Authorization'] = 'Bearer ${accessToken!()}';
           }
@@ -178,10 +176,12 @@ class ApiClient {
     }
     if (status == 422 || status == 400) {
       final fields = <String, List<String>>{};
-      final source = body['errors'];
+      final source = body['data'] ?? body['errors'];
       if (source is Map) {
         for (final entry in source.entries) {
-          fields[entry.key.toString()] = entry.value is List
+          fields[entry.key.toString()] = entry.value is Map
+              ? ['${entry.value['message'] ?? 'Некорректное значение'}']
+              : entry.value is List
               ? (entry.value as List).map((item) => '$item').toList()
               : ['${entry.value}'];
         }

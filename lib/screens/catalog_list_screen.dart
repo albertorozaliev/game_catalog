@@ -28,7 +28,7 @@ class CatalogListScreen extends StatefulWidget {
 class _CatalogListScreenState extends State<CatalogListScreen> {
   final searchController = TextEditingController();
   final filters = <String, String>{};
-  final selectedIds = <int>{};
+  final selectedIds = <String>{};
   Timer? searchTimer;
   RequestHandle? pending;
   int generation = 0;
@@ -258,7 +258,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
     }
   }
 
-  Future<void> _delete(List<int> ids, {bool permanent = false}) async {
+  Future<void> _delete(List<String> ids, {bool permanent = false}) async {
     if (ids.isEmpty || mutating) return;
     if (permanent &&
         !await confirmPermanentDelete(
@@ -655,7 +655,7 @@ class _CatalogListScreenState extends State<CatalogListScreen> {
                     .active(entry.value)
                     .map(
                       (record) => DropdownMenuItem(
-                        value: '${recordId(record)}',
+                        value: recordId(record),
                         child: Text(
                           recordTitle(record),
                           overflow: TextOverflow.ellipsis,

@@ -17,10 +17,10 @@ class EntityTableColumn<T> {
 class EntityTable<T> extends StatelessWidget {
   final List<T> items;
   final List<EntityTableColumn<T>> columns;
-  final int Function(T item) getId;
+  final String Function(T item) getId;
 
-  final Set<int> selectedIds;
-  final ValueChanged<Set<int>> onSelectionChanged;
+  final Set<String> selectedIds;
+  final ValueChanged<Set<String>> onSelectionChanged;
 
   final String sortField;
   final bool ascending;
@@ -44,7 +44,7 @@ class EntityTable<T> extends StatelessWidget {
   });
 
   void _toggleItem(T item, bool selected) {
-    final updated = Set<int>.from(selectedIds);
+    final updated = Set<String>.from(selectedIds);
     final id = getId(item);
 
     if (selected) {
@@ -57,7 +57,7 @@ class EntityTable<T> extends StatelessWidget {
   }
 
   void _toggleAll(bool selected) {
-    final updated = Set<int>.from(selectedIds);
+    final updated = Set<String>.from(selectedIds);
 
     for (final item in items) {
       final id = getId(item);

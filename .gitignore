@@ -45,3 +45,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Local PocketBase binaries and private database files
+/pocketbase/pocketbase.exe
+/pocketbase/pocketbase
+/pocketbase/*.zip
+/pocketbase/pb_data/
+/pocketbase/pb_public/
+/pocketbase/CHANGELOG.md
+/pocketbase/LICENSE.md
+/server/*.sqlite*

@@ -15,7 +15,7 @@ import '../widgets/catalog_dialogs.dart';
 
 class CatalogDetailScreen extends StatefulWidget {
   final CatalogKind kind;
-  final int id;
+  final String id;
   const CatalogDetailScreen({super.key, required this.kind, required this.id});
   @override
   State<CatalogDetailScreen> createState() => _CatalogDetailScreenState();

@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-11T08:37:01.806Z",
+  "version": "0.40.6",
+  "origin": "http://127.0.0.1:8090",
+  "counts": {
+    "users": 5,
+    "games": 26,
+    "developers": 10,
+    "genres": 8,
+    "publishers": 6,
+    "players": 10,
+    "game_claims": 0
+  },
+  "migratedUsersLoginAfterRestart": 2,
+  "flutterPage": true
+}

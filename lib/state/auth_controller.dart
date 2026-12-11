@@ -37,6 +37,7 @@ class AuthController extends ChangeNotifier {
   String? accessToken;
   String? refreshToken;
   String? name;
+  String? userId;
   String? email;
   UserRole? role;
   DateTime? absoluteExpires;
@@ -50,6 +51,7 @@ class AuthController extends ChangeNotifier {
 
   AuthController(this.client, {bool restoreSession = true}) {
     client.accessToken = () => accessToken;
+    client.currentUserId = () => userId;
     client.refreshAccessToken = refresh;
     client.onSessionExpired = () =>
         logout(message: 'Сессия истекла. Войдите снова.');
@@ -62,6 +64,7 @@ class AuthController extends ChangeNotifier {
     accessToken = 'test-token';
     refreshToken = 'test-refresh';
     name = 'Тест';
+    userId = 'test-user';
     role = userRole;
     absoluteExpires = DateTime.now().add(const Duration(hours: 1));
     notifyListeners();
@@ -70,11 +73,11 @@ class AuthController extends ChangeNotifier {
   bool permits(Ability ability) => role != null && can(role!, ability);
   Future<void> restore() async {
     _prefs = await SharedPreferences.getInstance();
-    accessToken = _prefs!.getString('accessToken');
-    refreshToken = _prefs!.getString('refreshToken');
-    final user = _prefs!.getString('user');
+    accessToken = _prefs!.getString('pb.accessToken');
+    refreshToken = _prefs!.getString('pb.refreshToken');
+    final user = _prefs!.getString('pb.user');
     if (user != null) _setUser(jsonDecode(user) as Map<String, dynamic>);
-    final expiry = _prefs!.getInt('absoluteExpires');
+    final expiry = _prefs!.getInt('pb.absoluteExpires');
     if (expiry != null) {
       absoluteExpires = DateTime.fromMillisecondsSinceEpoch(expiry);
     }
@@ -90,6 +93,7 @@ class AuthController extends ChangeNotifier {
   }
 
   void _setUser(Map<String, dynamic> user) {
+    userId = user['id']?.toString();
     name = user['name']?.toString();
     email = user['email']?.toString();
     role = UserRole.values
@@ -98,17 +102,15 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _accept(Map<String, dynamic> data) async {
-    accessToken = data['accessToken'] as String;
-    refreshToken = data['refreshToken'] as String;
-    _setUser(Map<String, dynamic>.from(data['user'] as Map));
-    absoluteExpires = DateTime.fromMillisecondsSinceEpoch(
-      data['absoluteExpires'] as int,
-    );
-    await _prefs?.setString('accessToken', accessToken!);
-    await _prefs?.setString('refreshToken', refreshToken!);
-    await _prefs?.setString('user', jsonEncode(data['user']));
+    accessToken = data['token'] as String;
+    refreshToken = accessToken;
+    _setUser(Map<String, dynamic>.from(data['record'] as Map));
+    absoluteExpires ??= DateTime.now().add(const Duration(hours: 1));
+    await _prefs?.setString('pb.accessToken', accessToken!);
+    await _prefs?.setString('pb.refreshToken', refreshToken!);
+    await _prefs?.setString('pb.user', jsonEncode(data['record']));
     await _prefs?.setInt(
-      'absoluteExpires',
+      'pb.absoluteExpires',
       absoluteExpires!.millisecondsSinceEpoch,
     );
     sessionMessage = null;
@@ -122,22 +124,32 @@ class AuthController extends ChangeNotifier {
     try {
       final response = await client.request(
         'POST',
-        '/api/auth/login',
-        data: {'email': email, 'password': password},
+        '/api/collections/users/auth-with-password',
+        data: {'identity': email, 'password': password},
       );
+      absoluteExpires = null;
       await _accept(Map<String, dynamic>.from(response.data as Map));
+    } on ValidationException {
+      throw const AppException('Неверная почта или пароль');
     } on UnauthorizedException {
       throw const AppException('Неверная почта или пароль');
     }
   }
 
   Future<void> register(String name, String email, String password) async {
-    final response = await client.request(
+    await client.request(
       'POST',
-      '/api/auth/register',
-      data: {'name': name, 'email': email, 'password': password},
+      '/api/collections/users/records',
+      data: {
+        'name': name,
+        'email': email,
+        'password': password,
+        'passwordConfirm': password,
+        'role': 'user',
+        'emailVisibility': true,
+      },
     );
-    await _accept(Map<String, dynamic>.from(response.data as Map));
+    await login(email, password);
   }
 
   Future<String?> refresh() async {
@@ -149,8 +161,7 @@ class AuthController extends ChangeNotifier {
     try {
       final response = await client.request(
         'POST',
-        '/api/auth/refresh',
-        data: {'refreshToken': refreshToken},
+        '/api/collections/users/auth-refresh',
       );
       if (response.data == null) return null;
       await _accept(Map<String, dynamic>.from(response.data as Map));
@@ -167,10 +178,10 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout({String? message}) async {
-    final oldRefresh = refreshToken;
     accessToken = null;
     refreshToken = null;
     name = null;
+    userId = null;
     email = null;
     role = null;
     absoluteExpires = null;
@@ -178,20 +189,11 @@ class AuthController extends ChangeNotifier {
     warning = false;
     sessionMessage = message;
     _timer?.cancel();
-    await _prefs?.remove('accessToken');
-    await _prefs?.remove('refreshToken');
-    await _prefs?.remove('user');
-    await _prefs?.remove('absoluteExpires');
+    await _prefs?.remove('pb.accessToken');
+    await _prefs?.remove('pb.refreshToken');
+    await _prefs?.remove('pb.user');
+    await _prefs?.remove('pb.absoluteExpires');
     notifyListeners();
-    if (oldRefresh != null) {
-      try {
-        await client.request(
-          'POST',
-          '/api/auth/logout',
-          data: {'refreshToken': oldRefresh},
-        );
-      } catch (_) {}
-    }
   }
 
   void activity() {

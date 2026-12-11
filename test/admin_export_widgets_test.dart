@@ -76,9 +76,11 @@ void main() {
     await mount(
       tester,
       stats: false,
-      responder: (_, _) async => jsonResponse([
-        {'id': 1, 'name': 'Алёна', 'email': 'a@example.com', 'role': 'admin'},
-      ]),
+      responder: (_, _) async => jsonResponse({
+        'items': [
+          {'id': 1, 'name': 'Алёна', 'email': 'a@example.com', 'role': 'admin'},
+        ],
+      }),
       exporter: (report) async {
         exported = report;
       },

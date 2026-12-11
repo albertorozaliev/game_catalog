@@ -17,7 +17,7 @@ class GamesScreen extends StatefulWidget {
 }
 
 class _GamesScreenState extends State<GamesScreen> {
-  final Set<int> _selectedIds = {};
+  final Set<String> _selectedIds = {};
 
   Future<String?> _askDelete(BuildContext context, int count) {
     return showDialog<String>(

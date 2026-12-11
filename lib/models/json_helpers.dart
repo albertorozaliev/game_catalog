@@ -9,9 +9,11 @@ double jsonDouble(Object? value, [double fallback = 0]) => value is num
 String jsonString(Object? value, [String fallback = '']) =>
     value is String ? value : fallback;
 
-List<int> jsonIds(Object? value) => value is List
-    ? value.map((item) => jsonInt(item)).where((id) => id > 0).toSet().toList()
-    : <int>[];
+String jsonId(Object? value) => value?.toString() ?? '';
+
+List<String> jsonIds(Object? value) => value is List
+    ? value.map(jsonId).where((id) => id.isNotEmpty).toSet().toList()
+    : <String>[];
 
 DateTime? jsonDate(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;

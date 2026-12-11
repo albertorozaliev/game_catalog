@@ -6,8 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass
+    # Free demo filesystem is ephemeral. For durable hosting mount a disk at /app/pb_data.
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: WEB_BASE_PATH
-        value: /game_catalog/
+      - key: PB_SEED_DEMO
+        value: false

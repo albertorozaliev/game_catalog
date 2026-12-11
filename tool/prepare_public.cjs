@@ -1,0 +1,10 @@
+const fs=require('node:fs');const path=require('node:path');
+const source=path.resolve(process.argv[2]||'build/js-release');
+const root=path.resolve('build/pb-public');
+const destination=path.join(root,'game_catalog');
+if(!fs.existsSync(path.join(source,'index.html')))throw Error('Build the Flutter release first');
+if(!destination.startsWith(root+path.sep))throw Error('Unexpected public path');
+fs.rmSync(destination,{recursive:true,force:true});fs.mkdirSync(root,{recursive:true});
+fs.cpSync(source,destination,{recursive:true});
+fs.copyFileSync('web/root.html',path.join(root,'index.html'));
+console.log('PocketBase public files prepared: '+root);

@@ -161,7 +161,7 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Game? getById(int id) => _repository.getById(id);
+  Game? getById(String id) => _repository.getById(id);
 
   void addGame(Game game) {
     _repository.add(game);
@@ -173,22 +173,22 @@ class GameProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deleteGame(int id) {
+  void deleteGame(String id) {
     _repository.delete(id);
     notifyListeners();
   }
 
-  void deleteSelectedGames(List<int> ids) {
+  void deleteSelectedGames(List<String> ids) {
     _repository.deleteMany(ids);
     notifyListeners();
   }
 
-  void restoreGame(int id) {
+  void restoreGame(String id) {
     _repository.restore(id);
     notifyListeners();
   }
 
-  void permanentlyDeleteGame(int id) {
+  void permanentlyDeleteGame(String id) {
     _repository.permanentlyDelete(id);
     notifyListeners();
   }

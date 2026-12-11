@@ -28,24 +28,28 @@ final fixtures = <String, List<Object>>{
 };
 Future<ResponseBody> respond(RequestOptions options, Future<void>? _) async {
   final path = options.uri.path;
-  if (path == '/api/auth/users') {
-    return jsonResponse([
-      {
-        'id': 1,
-        'name': 'Администратор',
-        'email': 'long-name@example.com',
-        'role': 'admin',
-      },
-    ]);
+  if (path == '/api/collections/users/records') {
+    return jsonResponse({
+      'items': [
+        {
+          'id': 1,
+          'name': 'Администратор',
+          'email': 'long-name@example.com',
+          'role': 'admin',
+        },
+      ],
+    });
   }
-  if (path == '/api/stats') return jsonResponse({'games': 25, 'players': 10});
+  if (path == '/api/collections/statistics/records/catalogstats001') {
+    return jsonResponse({'games': 25, 'players': 10});
+  }
   final parts = path.split('/');
-  final records = fixtures[parts[2]] ?? [];
-  if (parts.length > 3) return jsonResponse(recordJson(records.first));
+  final records = fixtures[parts[3]] ?? [];
+  if (parts.length > 5) return jsonResponse(recordJson(records.first));
   return jsonResponse({
     'items': records.take(10).map(recordJson).toList(),
-    'page': 0,
-    'pageSize': 10,
+    'page': 1,
+    'perPage': 10,
     'totalItems': records.length,
   });
 }
@@ -101,11 +105,11 @@ Future<GoRouter> mount(
             ),
             GoRoute(
               path: '/${kind.path}/1/edit',
-              builder: (_, _) => CatalogFormScreen(kind: kind, id: 1),
+              builder: (_, _) => CatalogFormScreen(kind: kind, id: '1'),
             ),
             GoRoute(
               path: '/${kind.path}/1',
-              builder: (_, _) => CatalogDetailScreen(kind: kind, id: 1),
+              builder: (_, _) => CatalogDetailScreen(kind: kind, id: '1'),
             ),
           ],
         ],
@@ -142,13 +146,14 @@ void main() {
     await mount(
       tester,
       settle: false,
-      responder: (options, cancel) => options.uri.path == '/api/genres'
+      responder: (options, cancel) =>
+          options.uri.path == '/api/collections/genres/records'
           ? gate.future
           : respond(options, cancel),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     gate.complete(
-      jsonResponse({'items': [], 'page': 0, 'pageSize': 10, 'totalItems': 0}),
+      jsonResponse({'items': [], 'page': 1, 'perPage': 10, 'totalItems': 0}),
     );
     await tester.pumpAndSettle();
   });
@@ -157,8 +162,8 @@ void main() {
       tester,
       responder: (_, _) async => jsonResponse({
         'items': [],
-        'page': 0,
-        'pageSize': 10,
+        'page': 1,
+        'perPage': 10,
         'totalItems': 0,
       }),
     );

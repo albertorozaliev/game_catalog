@@ -108,7 +108,7 @@ class DeveloperProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Developer? getById(int id) {
+  Developer? getById(String id) {
     return _repository.getById(id);
   }
 
@@ -122,22 +122,22 @@ class DeveloperProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deleteDeveloper(int id) {
+  void deleteDeveloper(String id) {
     _repository.delete(id);
     notifyListeners();
   }
 
-  void deleteSelectedDevelopers(List<int> ids) {
+  void deleteSelectedDevelopers(List<String> ids) {
     _repository.deleteMany(ids);
     notifyListeners();
   }
 
-  void restoreDeveloper(int id) {
+  void restoreDeveloper(String id) {
     _repository.restore(id);
     notifyListeners();
   }
 
-  void permanentlyDeleteDeveloper(int id) {
+  void permanentlyDeleteDeveloper(String id) {
     _repository.permanentlyDelete(id);
     notifyListeners();
   }

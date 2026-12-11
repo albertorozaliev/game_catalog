@@ -122,22 +122,22 @@
       "width": 1920
     },
     {
-      "route": "/games/1",
+      "route": "/games/000000000000001",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/games/1",
+      "route": "/games/000000000000001",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/games/1",
+      "route": "/games/000000000000001",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/games/1",
+      "route": "/games/000000000000001",
       "role": "admin",
       "width": 1920
     },
@@ -162,22 +162,22 @@
       "width": 1920
     },
     {
-      "route": "/games/1/edit",
+      "route": "/games/000000000000001/edit",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/games/1/edit",
+      "route": "/games/000000000000001/edit",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/games/1/edit",
+      "route": "/games/000000000000001/edit",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/games/1/edit",
+      "route": "/games/000000000000001/edit",
       "role": "admin",
       "width": 1920
     },
@@ -202,22 +202,22 @@
       "width": 1920
     },
     {
-      "route": "/developers/1",
+      "route": "/developers/000000000000001",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/developers/1",
+      "route": "/developers/000000000000001",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/developers/1",
+      "route": "/developers/000000000000001",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/developers/1",
+      "route": "/developers/000000000000001",
       "role": "admin",
       "width": 1920
     },
@@ -242,22 +242,22 @@
       "width": 1920
     },
     {
-      "route": "/developers/1/edit",
+      "route": "/developers/000000000000001/edit",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/developers/1/edit",
+      "route": "/developers/000000000000001/edit",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/developers/1/edit",
+      "route": "/developers/000000000000001/edit",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/developers/1/edit",
+      "route": "/developers/000000000000001/edit",
       "role": "admin",
       "width": 1920
     },
@@ -282,22 +282,22 @@
       "width": 1920
     },
     {
-      "route": "/genres/1",
+      "route": "/genres/000000000000001",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/genres/1",
+      "route": "/genres/000000000000001",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/genres/1",
+      "route": "/genres/000000000000001",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/genres/1",
+      "route": "/genres/000000000000001",
       "role": "admin",
       "width": 1920
     },
@@ -322,22 +322,22 @@
       "width": 1920
     },
     {
-      "route": "/genres/1/edit",
+      "route": "/genres/000000000000001/edit",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/genres/1/edit",
+      "route": "/genres/000000000000001/edit",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/genres/1/edit",
+      "route": "/genres/000000000000001/edit",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/genres/1/edit",
+      "route": "/genres/000000000000001/edit",
       "role": "admin",
       "width": 1920
     },
@@ -362,22 +362,22 @@
       "width": 1920
     },
     {
-      "route": "/publishers/1",
+      "route": "/publishers/000000000000001",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/publishers/1",
+      "route": "/publishers/000000000000001",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/publishers/1",
+      "route": "/publishers/000000000000001",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/publishers/1",
+      "route": "/publishers/000000000000001",
       "role": "admin",
       "width": 1920
     },
@@ -402,22 +402,22 @@
       "width": 1920
     },
     {
-      "route": "/publishers/1/edit",
+      "route": "/publishers/000000000000001/edit",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/publishers/1/edit",
+      "route": "/publishers/000000000000001/edit",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/publishers/1/edit",
+      "route": "/publishers/000000000000001/edit",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/publishers/1/edit",
+      "route": "/publishers/000000000000001/edit",
       "role": "admin",
       "width": 1920
     },
@@ -442,22 +442,22 @@
       "width": 1920
     },
     {
-      "route": "/players/1",
+      "route": "/players/000000000000001",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/players/1",
+      "route": "/players/000000000000001",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/players/1",
+      "route": "/players/000000000000001",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/players/1",
+      "route": "/players/000000000000001",
       "role": "admin",
       "width": 1920
     },
@@ -482,22 +482,22 @@
       "width": 1920
     },
     {
-      "route": "/players/1/edit",
+      "route": "/players/000000000000001/edit",
       "role": "admin",
       "width": 360
     },
     {
-      "route": "/players/1/edit",
+      "route": "/players/000000000000001/edit",
       "role": "admin",
       "width": 768
     },
     {
-      "route": "/players/1/edit",
+      "route": "/players/000000000000001/edit",
       "role": "admin",
       "width": 1280
     },
     {
-      "route": "/players/1/edit",
+      "route": "/players/000000000000001/edit",
       "role": "admin",
       "width": 1920
     },
@@ -542,22 +542,25 @@
       "width": 1920
     }
   ],
-  "browser": "158.0.8127.108",
+  "browser": "158.0.8127.109",
   "consoleErrors": [],
   "consoleWarnings": [],
   "deepLinkReload": true,
   "networkRecovery": true,
   "keyboardLogin": true,
+  "nativeRecordCreation": true,
+  "transactionalClaim": true,
+  "registration": true,
   "pdfExports": [
     {
       "route": "/admin",
-      "filename": "users-and-roles-2026-12-10.pdf",
-      "bytes": 13280
+      "filename": "users-and-roles-2026-12-11.pdf",
+      "bytes": 14270
     },
     {
       "route": "/stats",
-      "filename": "statistics-2026-12-10.pdf",
-      "bytes": 11712
+      "filename": "statistics-2026-12-11.pdf",
+      "bytes": 12048
     }
   ]
 }

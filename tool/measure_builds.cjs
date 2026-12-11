@@ -1,9 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const http = require('node:http');
 const zlib = require('node:zlib');
 const { chromium } = require('playwright');
-const { serveWeb } = require('../server/src/static_web');
+const { startPocketBase } = require('./pocketbase_test_server.cjs');
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const file = path.join(dir, entry.name);
@@ -15,15 +14,12 @@ async function main() {
   const browser = await chromium.launch(channel === 'chromium' ? {} : { channel });
   const results = [];
   try {
-    for (const variant of ['baseline', 'js-release', 'wasm']) {
+    for (const variant of [process.env.BASELINE_BUILD || 'baseline', 'js-release', 'wasm']) {
       const root = path.resolve('build', variant);
       const all = files(root);
       const bytes = all.reduce((n, file) => n + fs.statSync(file).size, 0);
       const gzipBytes = all.reduce((n, file) => n + zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length, 0);
-      const server = http.createServer((request, response) => {
-        if (!serveWeb(request, response, root, '/game_catalog/')) { response.writeHead(404); response.end(); }
-      });
-      await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+      const backend = await startPocketBase({build:root});
       const samples = [], transferred = [];
       try {
         for (let run = 0; run < 5; run++) {
@@ -39,13 +35,13 @@ async function main() {
           await cdp.send('Network.emulateNetworkConditions', {
             offline: false, latency: 40, downloadThroughput: 1250000, uploadThroughput: 1250000,
           });
-          await page.goto(`http://127.0.0.1:${server.address().port}/game_catalog/#/login`);
+          await page.goto(`${backend.origin}/game_catalog/#/login`);
           await page.waitForFunction(() => window.firstFrameMs > 0, { timeout: 60000 });
           samples.push(await page.evaluate(() => window.firstFrameMs));
           transferred.push(await page.evaluate(() => performance.getEntriesByType('resource').reduce((n, r) => n + r.transferSize, 0)));
           await context.close();
         }
-      } finally { await new Promise(resolve => server.close(resolve)); }
+      } finally { await backend.stop(); }
       const median = [...samples].sort((a, b) => a - b)[2];
       const result = { variant, bytes, gzipBytes, files: all.length, firstFrameMs: samples, medianFirstFrameMs: median, transferredBytes: transferred };
       results.push(result);

@@ -51,7 +51,7 @@ void main() {
     final completer = Completer<ResponseBody>();
     var reads = 0;
     final adapter = FakeAdapter((options, _) async {
-      if (options.uri.path == '/api/games') {
+      if (options.uri.path == '/api/collections/games/records') {
         reads++;
         if (reads == 1) return completer.future;
         if (reads == 2) {
@@ -60,8 +60,8 @@ void main() {
       }
       return jsonResponse({
         'items': [],
-        'page': 0,
-        'pageSize': 10,
+        'page': 1,
+        'perPage': 10,
         'totalItems': 0,
       });
     });
@@ -94,7 +94,7 @@ void main() {
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsWidgets);
     completer.complete(
-      jsonResponse({'items': [], 'page': 0, 'pageSize': 10, 'totalItems': 0}),
+      jsonResponse({'items': [], 'page': 1, 'perPage': 10, 'totalItems': 0}),
     );
     await tester.pumpAndSettle();
     expect(find.text('Игры не найдены'), findsOneWidget);
@@ -119,8 +119,8 @@ void main() {
       }
       return jsonResponse({
         'items': [],
-        'page': 0,
-        'pageSize': 10,
+        'page': 1,
+        'perPage': 10,
         'totalItems': 0,
       });
     });

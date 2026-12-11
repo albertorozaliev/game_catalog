@@ -98,16 +98,14 @@ final GoRouter appRouter = GoRouter(
           ),
           GoRoute(
             path: '/${kind.path}/:id/edit',
-            builder: (context, state) => CatalogFormScreen(
-              kind: kind,
-              id: int.tryParse(state.pathParameters['id'] ?? ''),
-            ),
+            builder: (context, state) =>
+                CatalogFormScreen(kind: kind, id: state.pathParameters['id']),
           ),
           GoRoute(
             path: '/${kind.path}/:id',
             builder: (context, state) => CatalogDetailScreen(
               kind: kind,
-              id: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
+              id: state.pathParameters['id'] ?? '',
             ),
           ),
         ],

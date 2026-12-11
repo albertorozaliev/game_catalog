@@ -26,7 +26,12 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
       - run: flutter test --coverage
-      - run: npm test --prefix server
+      - name: Install PocketBase 0.40.6
+        run: |
+          curl -fsSL https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip -o /tmp/pocketbase.zip
+          unzip -o /tmp/pocketbase.zip -d pocketbase
+          chmod +x pocketbase/pocketbase
+      - run: node --test tool/pocketbase.test.cjs
       - name: Build JavaScript release
         run: flutter build web --release --no-web-resources-cdn --pwa-strategy=none --base-href=/game_catalog/ --dart-define=API_BASE_URL=same-origin --output=build/js-release
       - run: node tool/optimize_web.cjs build/js-release

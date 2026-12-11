@@ -1,20 +1,20 @@
 import 'json_helpers.dart';
 
 class Game {
-  final int id;
+  final String id;
   final String title;
   final String genre;
   final String platform;
   final int releaseYear;
-  final int developerId;
+  final String developerId;
   final double price;
   final double rating;
   final String sku;
   final String description;
   final int ageRating;
-  final int publisherId;
-  final List<int> developerIds;
-  final List<int> genreIds;
+  final String publisherId;
+  final List<String> developerIds;
+  final List<String> genreIds;
   final String imageUrl;
   final int copiesTotal;
   final int copiesAvailable;
@@ -32,7 +32,7 @@ class Game {
     this.sku = '',
     this.description = '',
     this.ageRating = 0,
-    this.publisherId = 0,
+    this.publisherId = '',
     this.developerIds = const [],
     this.genreIds = const [],
     this.imageUrl = '',
@@ -42,20 +42,20 @@ class Game {
   });
 
   Game copyWith({
-    int? id,
+    String? id,
     String? title,
     String? genre,
     String? platform,
     int? releaseYear,
-    int? developerId,
+    String? developerId,
     double? price,
     double? rating,
     String? sku,
     String? description,
     int? ageRating,
-    int? publisherId,
-    List<int>? developerIds,
-    List<int>? genreIds,
+    String? publisherId,
+    List<String>? developerIds,
+    List<String>? genreIds,
     String? imageUrl,
     int? copiesTotal,
     int? copiesAvailable,
@@ -105,25 +105,25 @@ class Game {
 
   factory Game.fromJson(Map<String, dynamic> json) {
     final developers = jsonIds(json['developerIds']);
-    final legacyDeveloper = jsonInt(json['developerId']);
+    final legacyDeveloper = jsonId(json['developerId']);
     return Game(
-      id: jsonInt(json['id']),
+      id: jsonId(json['id']),
       title: jsonString(json['title']),
       genre: jsonString(json['genre']),
       platform: jsonString(json['platform']),
       releaseYear: jsonInt(json['releaseYear']),
-      developerId: legacyDeveloper > 0
+      developerId: legacyDeveloper.isNotEmpty
           ? legacyDeveloper
-          : (developers.isEmpty ? 0 : developers.first),
+          : (developers.isEmpty ? '' : developers.first),
       price: jsonDouble(json['price']),
       rating: jsonDouble(json['rating']),
       sku: jsonString(json['sku']),
       description: jsonString(json['description']),
       ageRating: jsonInt(json['ageRating']),
-      publisherId: jsonInt(json['publisherId']),
+      publisherId: jsonId(json['publisherId']),
       developerIds: developers.isNotEmpty
           ? developers
-          : (legacyDeveloper > 0 ? [legacyDeveloper] : []),
+          : (legacyDeveloper.isNotEmpty ? [legacyDeveloper] : []),
       genreIds: jsonIds(json['genreIds']),
       imageUrl: jsonString(json['imageUrl']),
       copiesTotal: jsonInt(json['copiesTotal'], 1),

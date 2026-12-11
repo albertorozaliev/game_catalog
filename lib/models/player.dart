@@ -1,8 +1,8 @@
 import 'json_helpers.dart';
 
 class PlayerProfile {
-  final int id;
-  final int playerId;
+  final String id;
+  final String playerId;
   final String country;
   final String favoritePlatform;
   final DateTime registrationDate;
@@ -24,8 +24,8 @@ class PlayerProfile {
     'bio': bio,
   };
   factory PlayerProfile.fromJson(Map<String, dynamic> json) => PlayerProfile(
-    id: jsonInt(json['id']),
-    playerId: jsonInt(json['playerId']),
+    id: jsonId(json['id']),
+    playerId: jsonId(json['playerId']),
     country: jsonString(json['country']),
     favoritePlatform: jsonString(json['favoritePlatform']),
     registrationDate: jsonDate(json['registrationDate']) ?? DateTime(2000),
@@ -34,7 +34,7 @@ class PlayerProfile {
 }
 
 class Player {
-  final int id;
+  final String id;
   final String fullName;
   final String username;
   final String email;
@@ -57,7 +57,7 @@ class Player {
     'deletedAt': deletedAt?.toIso8601String(),
   };
   factory Player.fromJson(Map<String, dynamic> json) => Player(
-    id: jsonInt(json['id']),
+    id: jsonId(json['id']),
     fullName: jsonString(json['fullName']),
     username: jsonString(json['username']),
     email: jsonString(json['email']),

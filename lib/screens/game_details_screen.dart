@@ -5,7 +5,7 @@ import '../state/game_provider.dart';
 import '../state/developer_provider.dart';
 
 class GameDetailsScreen extends StatelessWidget {
-  final int gameId;
+  final String gameId;
 
   const GameDetailsScreen({super.key, required this.gameId});
 

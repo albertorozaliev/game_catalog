@@ -262,8 +262,8 @@ List<CatalogFieldSpec> fieldsFor(CatalogKind kind) => switch (kind) {
 class CatalogMultiSelect extends StatelessWidget {
   final String label;
   final List<Object> options;
-  final List<int> selected;
-  final ValueChanged<List<int>> onChanged;
+  final List<String> selected;
+  final ValueChanged<List<String>> onChanged;
   final String? externalError;
   final String? emptyMessage;
   final Key? fieldKey;
@@ -278,9 +278,9 @@ class CatalogMultiSelect extends StatelessWidget {
     this.fieldKey,
   });
   @override
-  Widget build(BuildContext context) => FormField<List<int>>(
+  Widget build(BuildContext context) => FormField<List<String>>(
     key: fieldKey,
-    initialValue: List<int>.of(selected),
+    initialValue: List<String>.of(selected),
     validator: (value) => value == null || value.isEmpty
         ? 'Выберите хотя бы одного: ${label.toLowerCase()}'
         : null,
@@ -301,7 +301,7 @@ class CatalogMultiSelect extends StatelessWidget {
                     label: Text(recordTitle(option)),
                     selected: (field.value ?? []).contains(recordId(option)),
                     onSelected: (enabled) {
-                      final next = List<int>.of(field.value ?? []);
+                      final next = List<String>.of(field.value ?? []);
                       if (enabled) {
                         next.add(recordId(option));
                       } else {
@@ -320,12 +320,12 @@ class CatalogMultiSelect extends StatelessWidget {
 List<Object> relationOptions(
   CatalogFieldSpec field,
   CatalogProvider provider,
-  int publisherId,
+  String publisherId,
 ) {
   final all = provider.active(field.relation!);
   if (field.key != 'developerIds' ||
       field.relation != CatalogKind.developers ||
-      publisherId == 0) {
+      publisherId.isEmpty) {
     return all;
   }
   final publisher =

@@ -24,7 +24,7 @@ import 'helpers/fake_adapter.dart';
   );
 }
 
-Map<String, dynamic> gameJson([int id = 1]) => {
+Map<String, dynamic> gameJson([String id = '1']) => {
   'id': id,
   'title': 'Игра $id',
   'sku': 'SKU-$id',
@@ -51,7 +51,7 @@ void main() {
         throw const NetworkException('Нет связи');
     fake.client.onSessionExpired = () => exits++;
     await expectLater(
-      fake.client.request('GET', '/api/games'),
+      fake.client.request('GET', '/api/collections/games/records'),
       throwsA(isA<NetworkException>()),
     );
     expect(exits, 0);
@@ -64,8 +64,8 @@ void main() {
       if (options.headers['Authorization'] == 'Bearer fresh') {
         return jsonResponse({
           'items': [],
-          'page': 0,
-          'pageSize': 10,
+          'page': 1,
+          'perPage': 10,
           'totalItems': 0,
         });
       }
@@ -106,8 +106,8 @@ void main() {
     final fake = setup(
       (options, _) async => jsonResponse({
         'items': [gameJson()],
-        'page': 2,
-        'pageSize': 5,
+        'page': 3,
+        'perPage': 5,
         'totalItems': 14,
         'totalPages': 3,
       }),
@@ -119,14 +119,14 @@ void main() {
     expect((page.content.single as Game).title, 'Игра 1');
     expect(page.currentPage, 2);
     expect(page.totalElements, 14);
-    expect(fake.adapter.requests.single.queryParameters['page'], 2);
+    expect(fake.adapter.requests.single.queryParameters['page'], 3);
   });
   test('пустой ответ остаётся пустым состоянием', () async {
     final fake = setup(
       (_, __) async => jsonResponse({
         'items': [],
-        'page': 0,
-        'pageSize': 10,
+        'page': 1,
+        'perPage': 10,
         'totalItems': 0,
       }),
     );
@@ -184,7 +184,7 @@ void main() {
           jsonResponse({'message': 'Нет экземпляров', 'relatedCount': 2}, 409),
     );
     await expectLater(
-      ApiCatalogRepository(conflict.client, CatalogKind.games).claim(1),
+      ApiCatalogRepository(conflict.client, CatalogKind.games).claim('1'),
       throwsA(
         isA<ConflictException>().having(
           (error) => error.relatedCount,
@@ -233,8 +233,8 @@ void main() {
         }
         return jsonResponse({
           'items': [],
-          'page': 0,
-          'pageSize': 10,
+          'page': 1,
+          'perPage': 10,
           'totalItems': 0,
         });
       }
@@ -264,8 +264,8 @@ void main() {
         if (options.method == 'GET') {
           return jsonResponse({
             'items': [],
-            'page': 0,
-            'pageSize': 1000,
+            'page': 1,
+            'perPage': 1000,
             'totalItems': 0,
           });
         }

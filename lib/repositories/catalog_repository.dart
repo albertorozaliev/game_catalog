@@ -24,13 +24,13 @@ extension CatalogKindInfo on CatalogKind {
   String get path => name;
 }
 
-int recordId(Object record) => switch (record) {
+String recordId(Object record) => switch (record) {
   Game value => value.id,
   Developer value => value.id,
   Genre value => value.id,
   Publisher value => value.id,
   Player value => value.id,
-  _ => 0,
+  _ => '',
 };
 String recordTitle(Object record) => switch (record) {
   Game value => value.title,

@@ -75,14 +75,36 @@ class _AdminScreenState extends State<AdminScreen> {
       loading = true;
       error = null;
     });
+    final client = context.read<ApiClient>();
     try {
-      final result = await context.read<ApiClient>().request(
+      final result = await client.request(
         'GET',
-        widget.stats ? '/api/stats' : '/api/auth/users',
+        widget.stats
+            ? '/api/collections/statistics/records/catalogstats001'
+            : '/api/collections/users/records',
       );
+      Object nextData;
+      if (widget.stats) {
+        nextData = {
+          for (final key in statisticLabels.keys)
+            if ((result.data as Map).containsKey(key)) key: result.data[key],
+        };
+      } else {
+        final users = List<dynamic>.from(result.data['items'] as List);
+        final pages = result.data['totalPages'] as int? ?? 1;
+        for (var page = 2; page <= pages; page++) {
+          final next = await client.request(
+            'GET',
+            '/api/collections/users/records',
+            query: {'page': page},
+          );
+          users.addAll(next.data['items'] as List);
+        }
+        nextData = users;
+      }
       if (mounted) {
         setState(() {
-          data = result.data;
+          data = nextData;
           error = null;
           loading = false;
         });
@@ -103,7 +125,7 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       await context.read<ApiClient>().request(
         'PATCH',
-        '/api/auth/users/${user['id']}/role',
+        '/api/collections/users/records/${user['id']}',
         data: {'role': role},
       );
       await load();

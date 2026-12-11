@@ -1,13 +1,13 @@
 import 'json_helpers.dart';
 
 class Publisher {
-  final int id;
+  final String id;
   final String name;
   final String country;
   final int foundedYear;
   final String email;
   final String website;
-  final List<int> developerIds;
+  final List<String> developerIds;
   final DateTime? deletedAt;
   Publisher({
     required this.id,
@@ -30,7 +30,7 @@ class Publisher {
     'deletedAt': deletedAt?.toIso8601String(),
   };
   factory Publisher.fromJson(Map<String, dynamic> json) => Publisher(
-    id: jsonInt(json['id']),
+    id: jsonId(json['id']),
     name: jsonString(json['name']),
     country: jsonString(json['country']),
     foundedYear: jsonInt(json['foundedYear']),

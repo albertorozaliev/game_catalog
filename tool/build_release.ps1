@@ -12,7 +12,7 @@ Invoke-Checked { flutter pub get }
 Invoke-Checked { dart format --output=none --set-exit-if-changed lib test tool }
 Invoke-Checked { flutter analyze }
 Invoke-Checked { flutter test --coverage }
-Invoke-Checked { npm test --prefix server }
+Invoke-Checked { node --test tool/pocketbase.test.cjs }
 Invoke-Checked { flutter build web --release --no-web-resources-cdn --pwa-strategy=none "--base-href=$BaseHref" "--dart-define=API_BASE_URL=$ApiBaseUrl" --output=build/js-release }
 Invoke-Checked { node tool/optimize_web.cjs build/js-release }
 Invoke-Checked { flutter build web --release --wasm --no-web-resources-cdn --pwa-strategy=none "--base-href=$BaseHref" "--dart-define=API_BASE_URL=$ApiBaseUrl" --output=build/wasm }

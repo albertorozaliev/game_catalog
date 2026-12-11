@@ -1,7 +1,7 @@
 import 'json_helpers.dart';
 
 class Genre {
-  final int id;
+  final String id;
   final String name;
   final String description;
   final DateTime? deletedAt;
@@ -18,7 +18,7 @@ class Genre {
     'deletedAt': deletedAt?.toIso8601String(),
   };
   factory Genre.fromJson(Map<String, dynamic> json) => Genre(
-    id: jsonInt(json['id']),
+    id: jsonId(json['id']),
     name: jsonString(json['name']),
     description: jsonString(json['description']),
     deletedAt: jsonDate(json['deletedAt']),

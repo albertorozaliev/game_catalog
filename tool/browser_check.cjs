@@ -2,19 +2,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { createServer } = require('../server/src/server');
-const { CatalogDatabase } = require('../server/src/catalog_db');
+const { startPocketBase } = require('./pocketbase_test_server.cjs');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
   const screenshotDir = process.env.SCREENSHOT_DIR || 'docs/screenshots';
   fs.mkdirSync(screenshotDir, { recursive: true });
-  process.env.WEB_ROOT = path.resolve(process.env.WEB_BUILD || 'build/js-release');
-  process.env.WEB_BASE_PATH = '/game_catalog/';
-  const database = new CatalogDatabase(':memory:');
-  const { server } = createServer({ database, development: false });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const backend = await startPocketBase({build: process.env.WEB_BUILD || 'build/js-release'});
+  const origin = backend.origin;
   const channel = process.env.BROWSER_CHANNEL || 'chrome';
   const browser = await chromium.launch(channel === 'chromium' ? {} : { channel });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
@@ -73,7 +68,7 @@ async function main() {
   try {
     await page.setViewportSize({ width: 360, height: 900 });
     await page.route('**/flutter_bootstrap.js', async route => { await delay(2500); await route.continue(); });
-    await page.goto(origin + '/game_catalog/#/games/1', { waitUntil: 'domcontentloaded' });
+    await page.goto(origin + '/game_catalog/#/games/000000000000001', { waitUntil: 'domcontentloaded' });
     assert.equal(await page.locator('#boot').isVisible(), true);
     await page.screenshot({ path: `${screenshotDir}/startup-360.png` });
     await page.waitForFunction(() => window.catalogReady === true);
@@ -85,7 +80,7 @@ async function main() {
     await signIn('admin@example.com', 'Admin123!');
     const routes = ['/admin', '/stats', '/denied',
       ...['games', 'developers', 'genres', 'publishers', 'players']
-        .flatMap(kind => [`/${kind}`, `/${kind}/1`, `/${kind}/new`, `/${kind}/1/edit`])];
+        .flatMap(kind => [`/${kind}`, `/${kind}/000000000000001`, `/${kind}/new`, `/${kind}/000000000000001/edit`])];
     for (const route of routes) {
       await screen(route);
       if (route === '/admin' || route === '/stats') {
@@ -102,17 +97,42 @@ async function main() {
       }
       console.log('Checked ' + route);
     }
+    // Exercise native PocketBase IDs through the actual Flutter form.
+    await page.evaluate(() => { location.hash = '/genres/new'; });
+    await page.waitForLoadState('networkidle');
+    async function enter(label, value) {
+      await page.getByRole('textbox', {name:label, exact:true}).click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type(value, {delay:15});
+    }
+    await enter('Название жанра', 'Browser created genre');
+    await enter('Описание', 'Created by the Flutter form with PocketBase');
+    await page.getByRole('button', {name:'Сохранить', exact:true}).click();
+    await page.waitForURL(/#\/genres\/[a-z0-9]{15}$/);
+    await page.waitForLoadState('networkidle');
+    const createdRoute = new URL(page.url()).hash;
+    await page.reload();
+    await page.waitForFunction(() => window.catalogReady === true);
+    await semantics();
+    await page.getByText('Browser created genre', {exact:true}).first().waitFor();
+    assert.equal(new URL(page.url()).hash, createdRoute);
+    // Native claims collection must update stock through the UI.
+    await page.evaluate(() => { location.hash = '/games/000000000000001'; });
+    await page.waitForLoadState('networkidle');
+    const claimResponse = page.waitForResponse(r => r.url().endsWith('/api/collections/game_claims/records') && r.request().method()==='POST');
+    await page.getByRole('button', {name:'Получить экземпляр', exact:true}).click();
+    assert.equal((await claimResponse).status(),200);
     // Direct URL + refresh in a subdirectory must preserve the screen.
-    await page.goto(origin + '/game_catalog/#/games/1');
+    await page.goto(origin + '/game_catalog/#/games/000000000000001');
     await page.waitForFunction(() => window.catalogReady === true);
     await semantics();
     await page.waitForLoadState('networkidle');
-    assert.match(page.url(), /#\/games\/1$/);
+    assert.match(page.url(), /#\/games\/000000000000001$/);
     await page.reload();
     await page.waitForFunction(() => window.catalogReady === true);
     await semantics();
     await page.waitForLoadState('networkidle');
-    assert.match(page.url(), /#\/games\/1$/);
+    assert.match(page.url(), /#\/games\/000000000000001$/);
     // Simulate unavailable API, retaining the already downloaded application.
     await page.evaluate(() => { location.hash = '/genres'; });
     await page.waitForLoadState('networkidle');
@@ -152,11 +172,27 @@ async function main() {
     await page.keyboard.type('User123!', { delay: 20 });
     await page.keyboard.press('Enter');
     await page.waitForURL(/#\/games/);
+    // Register a new user in the UI and verify session restoration.
+    await semantics();
+    await page.getByRole('button', {name:'Выйти', exact:true}).click();
+    await page.waitForURL(/#\/login/);
+    await page.evaluate(() => { location.hash = '/register'; });
+    await enter('Имя', 'Browser User');
+    await enter('Почта', 'browser-user@example.com');
+    await enter('Пароль', 'Browser123!');
+    await page.getByRole('button', {name:'Зарегистрироваться', exact:true}).click();
+    await page.waitForURL(/#\/games/);
+    await page.reload();
+    await page.waitForFunction(() => window.catalogReady === true);
+    await semantics();
+    await page.waitForLoadState('networkidle');
+    assert.match(page.url(), /#\/games/);
+    assert.equal(await page.getByRole('button', {name:'Добавить', exact:true}).count(),0);
     assert.deepEqual(errors, [], 'Browser errors');
     assert.deepEqual(warnings, [], 'Browser warnings');
     fs.writeFileSync(process.env.BROWSER_RESULTS || 'docs/browser-results.json', JSON.stringify({
       build: process.env.WEB_BUILD || 'build/js-release', checked, browser: await browser.version(), consoleErrors: errors,
-      consoleWarnings: warnings, deepLinkReload: true, networkRecovery: true, keyboardLogin: true, pdfExports,
+      consoleWarnings: warnings, deepLinkReload: true, networkRecovery: true, keyboardLogin: true, nativeRecordCreation: true, transactionalClaim: true, registration: true, pdfExports,
     }, null, 2));
     console.log(`PASS: ${checked.length} screen/viewport checks; reload, recovery and keyboard login.`);
   } catch (error) {
@@ -166,8 +202,7 @@ async function main() {
     throw error;
   } finally {
     await browser.close();
-    await new Promise(resolve => server.close(resolve));
-    database.close();
+    await backend.stop();
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,7 +1,7 @@
 import 'json_helpers.dart';
 
 class Developer {
-  final int id;
+  final String id;
   final String name;
   final String country;
   final int foundedYear;
@@ -20,7 +20,7 @@ class Developer {
   });
 
   Developer copyWith({
-    int? id,
+    String? id,
     String? name,
     String? country,
     int? foundedYear,
@@ -49,7 +49,7 @@ class Developer {
   };
 
   factory Developer.fromJson(Map<String, dynamic> json) => Developer(
-    id: jsonInt(json['id']),
+    id: jsonId(json['id']),
     name: jsonString(json['name']),
     country: jsonString(json['country']),
     foundedYear: jsonInt(json['foundedYear']),

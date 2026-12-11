@@ -16,7 +16,7 @@ class CatalogProvider extends ChangeNotifier {
   final ApiClient client;
   late final Map<CatalogKind, ApiCatalogRepository> repositories;
   final Map<CatalogKind, List<Object>> _referenceCache = {};
-  final Map<CatalogKind, Map<int, Object>> _details = {};
+  final Map<CatalogKind, Map<String, Object>> _details = {};
   final Set<String> _busy = {};
   Future<void>? _loadingReferences;
   bool ready = true;
@@ -35,7 +35,7 @@ class CatalogProvider extends ChangeNotifier {
       List.unmodifiable(_referenceCache[kind] ?? []);
   List<Object> active(CatalogKind kind) =>
       all(kind).where((item) => recordDeletedAt(item) == null).toList();
-  Object? byId(CatalogKind kind, int id) =>
+  Object? byId(CatalogKind kind, String id) =>
       _details[kind]?[id] ??
       (all(kind).where((item) => recordId(item) == id).firstOrNull);
   void setDebug({int? delayMs, bool? fail500}) {
@@ -58,7 +58,7 @@ class CatalogProvider extends ChangeNotifier {
 
   Future<Object> fetchOne(
     CatalogKind kind,
-    int id, {
+    String id, {
     RequestHandle? handle,
   }) async {
     final record = await repositories[kind]!.get(id, handle: handle);
@@ -146,7 +146,7 @@ class CatalogProvider extends ChangeNotifier {
     }
   });
 
-  Future<void> delete(CatalogKind kind, int id, {bool permanent = false}) =>
+  Future<void> delete(CatalogKind kind, String id, {bool permanent = false}) =>
       _operation('delete-${kind.name}-$id', () async {
         await repositories[kind]!.delete(id, permanent: permanent);
         _details[kind]?.remove(id);
@@ -163,7 +163,7 @@ class CatalogProvider extends ChangeNotifier {
 
   Future<void> bulkDelete(
     CatalogKind kind,
-    List<int> ids, {
+    List<String> ids, {
     bool permanent = false,
   }) => _operation('bulk-${kind.name}', () async {
     await repositories[kind]!.bulkDelete(ids, permanent: permanent);
@@ -181,7 +181,7 @@ class CatalogProvider extends ChangeNotifier {
     notifyListeners();
   });
 
-  Future<Object> restore(CatalogKind kind, int id) =>
+  Future<Object> restore(CatalogKind kind, String id) =>
       _operation('restore-${kind.name}-$id', () async {
         final record = await repositories[kind]!.restore(id);
         (_details[kind] ??= {})[id] = record;
@@ -197,12 +197,13 @@ class CatalogProvider extends ChangeNotifier {
         return record;
       });
 
-  Future<Object> claimGame(int id) => _operation('claim-games-$id', () async {
-    final record = await repositories[CatalogKind.games]!.claim(id);
-    (_details[CatalogKind.games] ??= {})[id] = record;
-    notifyListeners();
-    return record;
-  });
+  Future<Object> claimGame(String id) =>
+      _operation('claim-games-$id', () async {
+        final record = await repositories[CatalogKind.games]!.claim(id);
+        (_details[CatalogKind.games] ??= {})[id] = record;
+        notifyListeners();
+        return record;
+      });
   void dismissNotice() {
     notice = null;
     notifyListeners();

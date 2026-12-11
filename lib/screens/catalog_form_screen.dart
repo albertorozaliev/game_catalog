@@ -13,7 +13,7 @@ import '../widgets/catalog_form_fields.dart';
 
 class CatalogFormScreen extends StatefulWidget {
   final CatalogKind kind;
-  final int? id;
+  final String? id;
   const CatalogFormScreen({super.key, required this.kind, this.id});
   @override
   State<CatalogFormScreen> createState() => _CatalogFormScreenState();
@@ -169,7 +169,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       return;
     }
     final provider = context.read<CatalogProvider>();
-    final id = widget.id ?? 0;
+    final id = widget.id ?? '';
     final json = <String, dynamic>{
       ..._values,
       'id': id,
@@ -372,8 +372,8 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
     }
     if (field.type == CatalogFieldType.select) {
       final options = provider.active(field.relation!);
-      final selected = jsonInt(_values[field.key]);
-      return DropdownButtonFormField<int>(
+      final selected = jsonId(_values[field.key]);
+      return DropdownButtonFormField<String>(
         isExpanded: true,
         key: ValueKey('${field.key}-$selected'),
         initialValue: options.any((item) => recordId(item) == selected)
@@ -386,7 +386,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
         ),
         items: options
             .map(
-              (item) => DropdownMenuItem<int>(
+              (item) => DropdownMenuItem<String>(
                 value: recordId(item),
                 child: Text(recordTitle(item)),
               ),
@@ -401,7 +401,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
             _errors.remove(field.key);
             if (widget.kind == CatalogKind.games) {
               final publisher =
-                  provider.byId(CatalogKind.publishers, value ?? 0)
+                  provider.byId(CatalogKind.publishers, value ?? '')
                       as Publisher?;
               _values['developerIds'] = previous
                   .where((id) => publisher?.developerIds.contains(id) ?? false)
@@ -417,7 +417,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       );
     }
     if (field.type == CatalogFieldType.multi) {
-      final publisherId = jsonInt(_values['publisherId']);
+      final publisherId = jsonId(_values['publisherId']);
       final options = relationOptions(field, provider, publisherId);
       return CatalogMultiSelect(
         fieldKey: ValueKey(
@@ -429,7 +429,7 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
         externalError: _errors[field.key],
         emptyMessage:
             field.key == 'developerIds' && widget.kind == CatalogKind.games
-            ? publisherId == 0
+            ? publisherId.isEmpty
                   ? 'Сначала выберите издателя'
                   : 'У этого издателя нет связанных разработчиков'
             : null,

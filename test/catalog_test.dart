@@ -15,7 +15,7 @@ void main() {
       'developerIds': null,
       'deletedAt': 'не дата',
     });
-    expect(game.developerIds, [2]);
+    expect(game.developerIds, ['2']);
     expect(game.deletedAt, isNull);
     expect(Developer.fromJson({'name': null}).name, '');
     expect(Genre.fromJson({}).description, '');
@@ -23,7 +23,7 @@ void main() {
       Publisher.fromJson({
         'developerIds': [1, null, '2'],
       }).developerIds,
-      [1, 2],
+      ['1', '2'],
     );
     expect(Player.fromJson({'profile': null}).profile.country, '');
     expect(

@@ -1,0 +1,12 @@
+services:
+  catalog:
+    build: .
+    ports:
+      - "8090:8090"
+    environment:
+      PB_SEED_DEMO: "false"
+    volumes:
+      - pocketbase_data:/app/pb_data
+    restart: unless-stopped
+volumes:
+  pocketbase_data:

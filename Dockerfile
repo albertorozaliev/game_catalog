@@ -24,6 +24,6 @@ COPY web/root.html ./public/index.html
 COPY pocketbase/pb_migrations ./pb_migrations
 RUN mkdir /app/pb_data && chown -R catalog:catalog /app
 USER catalog
-ENV PORT=8090 PB_SEED_DEMO=false
+ENV PORT=8090 PB_SEED_DEMO=true
 EXPOSE 8090
 CMD ["sh", "-c", "exec pocketbase serve --http=0.0.0.0:${PORT} --dir=/app/pb_data --publicDir=/app/public --migrationsDir=/app/pb_migrations --automigrate=false"]
